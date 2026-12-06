@@ -1,0 +1,15 @@
+.stage-frame .stage-img {
+  transition: transform 0.9s var(--ease);
+}
+.stage-frame.flipped .stage-img {
+  transform: scaleX(-1);
+}
+.stage-frame.rotated .stage-img {
+  transform: rotate(180deg);
+}
+.stage-frame.flipped.rotated .stage-img {
+  transform: rotate(180deg) scaleX(-1);
+}
+.reduce-motion .stage-frame .stage-img {
+  transition: none;
+}

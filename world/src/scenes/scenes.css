@@ -1,0 +1,27 @@
+.stage-frame.corridor.flicker .stage-img {
+  filter: brightness(0.82);
+}
+.stage-frame.glow-behind::before {
+  content: '';
+  position: absolute;
+  left: 52%;
+  top: 22%;
+  width: 50%;
+  height: 60%;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(177, 200, 165, 0.22), transparent 65%);
+  mix-blend-mode: screen;
+  animation: glow 5s ease-in-out infinite alternate;
+}
+.reduce-motion .stage-frame.glow-behind::before {
+  animation: none;
+}
+@keyframes glow {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 1;
+  }
+}

@@ -1,0 +1,21 @@
+.window-view {
+  position: absolute;
+  z-index: 0;
+}
+.window-multiply {
+  z-index: 1;
+  mix-blend-mode: multiply;
+}
+.stage-frame:has(.window-view) .stage-layer {
+  z-index: 2;
+}
+.red-light {
+  display: none;
+  z-index: 3;
+}
+.red-light.on {
+  display: block;
+}
+.stage-frame:has(.window-view) {
+  background: #fff;
+}

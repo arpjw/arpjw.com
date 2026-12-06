@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>arpjw</title>
+    <meta name="description" content="somewhere else." />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#E6E3D9" />
+    <meta property="og:title" content="arpjw" />
+    <meta property="og:description" content="somewhere else." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://arpjw.com/" />
+    <meta property="og:image" content="https://arpjw.com/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="canonical" href="https://arpjw.com/" />
+    <link rel="preload" as="image" href="/assets/scenes/room-960.webp" media="(max-width: 900px)" />
+    <link rel="preload" as="image" href="/assets/scenes/room.webp" media="(min-width: 901px)" />
+  </head>
+  <body>
+    <!--
+      You looked.
+      There is nothing hidden in here that matters. A few things are hidden elsewhere.
+      Try the telephone. Try 55.
+    -->
+    <a class="skip" href="#world">skip to the room</a>
+    <main id="world" tabindex="-1" aria-live="off"></main>
+    <div id="whisper" class="whisper" role="status" aria-live="polite"></div>
+    <div id="announce" class="sr-only" aria-live="assertive"></div>
+    <div class="grain" aria-hidden="true"></div>
+    <noscript>
+      <div class="noscript">
+        <p>An empty room. A television on a red chair, left on.</p>
+        <p>Most of this place needs JavaScript. Without it, there is only the room.</p>
+        <p>— arpjw</p>
+      </div>
+    </noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
