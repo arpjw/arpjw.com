@@ -2,6 +2,8 @@
  * All sound is synthesised at runtime with the Web Audio API.
  * There are no audio files and nothing plays until the visitor enables sound.
  */
+import { NOTE_OF, note, playLayer, type LayerId } from './music';
+
 type Bed = { stop: () => void };
 
 export class Sound {
@@ -73,6 +75,40 @@ export class Sound {
   tone(kind: 'dial' | 'ring' | 'busy'): () => void {
     if (!this.on || !this.ctx || !this.master) return () => undefined;
     return playTone(kind, this.ctx, this.master);
+  }
+
+  /** A single soft note for entering a place. */
+  motif(place: string): void {
+    const m = NOTE_OF[place];
+    if (m === undefined || !this.on || !this.ctx || !this.master) return;
+    note(this.ctx, this.master, this.ctx.currentTime + 0.05, m, 2.4, 0.06);
+  }
+
+  /** A short phrase of places, one note each. */
+  phrase(places: string[], spacing = 0.55): void {
+    if (!this.on || !this.ctx || !this.master) return;
+    const t0 = this.ctx.currentTime + 0.1;
+    places.forEach((p, i) => note(this.ctx!, this.master!, t0 + i * spacing, NOTE_OF[p] ?? 62, 1.6, 0.09));
+  }
+
+  /** One layer of the piece, in time with every other tab. Returns a stop function. */
+  layer(id: string, kind: LayerId): () => void {
+    const make = (): Bed | null =>
+      this.ctx && this.master ? { stop: playLayer(kind, this.ctx, this.master) } : null;
+    return this.bedWith(`layer:${id}`, make);
+  }
+
+  private bedWith(id: string, make: () => Bed | null): () => void {
+    this.wantedBeds.set(id, make);
+    if (this.on && !this.beds.has(id)) {
+      const b = make();
+      if (b) this.beds.set(id, b);
+    }
+    return () => {
+      this.wantedBeds.delete(id);
+      this.beds.get(id)?.stop();
+      this.beds.delete(id);
+    };
   }
 
   analyser(): AnalyserNode | null {

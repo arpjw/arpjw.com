@@ -1,7 +1,8 @@
 import type { SceneContext } from '../engine/types';
 import { stage, type Stage } from '../ui/stage';
 import { h } from '../ui/dom';
-import { findChannel } from '../television/channels';
+import { feed, findChannel } from '../television/channels';
+import { updateSession } from '../engine/session';
 import { runProgram } from '../television/screen';
 import { daysSinceFounding, isAnniversary, isNight, now } from '../engine/time';
 import './room.css';
@@ -20,31 +21,69 @@ export function mount(ctx: SceneContext): void {
   }
   const night = isNight();
   const moved = () => store.get().tvMoved;
-  const imageFor = () => (moved() ? 'room_moved' : night ? 'room_night' : 'room');
+  const { tabs } = ctx;
+  // Cross-tab: the television can only be in one room at a time.
+  tabs.setFact('away', false);
+  const elsewhere = () => tabs.in('room').length > 0 && !tabs.isEldestIn('room');
+  const blue = ctx.variant('room.blue-chair');
+  const second = ctx.variant('room.second-window');
+  const imageFor = () =>
+    elsewhere()
+      ? 'room_empty'
+      : moved()
+        ? 'room_moved'
+        : blue
+          ? 'room_blue'
+          : second
+            ? 'room_window2'
+            : night
+              ? 'room_night'
+              : 'room';
   const alt = () =>
-    moved()
-      ? 'An empty room. The red chair stands empty; the television has been set down on the floor beside it, still on.'
-      : `An empty room${night ? ' at night' : ' in late light'}. A small television sits on a worn red chair, switched on, its cord running to the wall.`;
+    elsewhere()
+      ? 'The same room. The red chair is empty and there is no television anywhere; its cord lies on the floor, plugged into the wall, leading to nothing.'
+      : moved()
+        ? 'An empty room. The red chair stands empty; the television has been set down on the floor beside it, still on.'
+        : `An empty room${night ? ' at night' : ' in late light'}. A small television sits on ${blue ? 'a pale blue stool, where the red chair used to be' : 'a worn red chair'}, switched on, its cord running to the wall.${second ? ' On the right wall there is a second, narrower window.' : ''}`;
 
   ctx.sound.bed('room', 'room');
   ctx.onCleanup(() => ctx.sound.bed('room', 'room')());
 
-  const st: Stage = stage(ctx, { image: imageFor(), alt: alt(), focus: 0.55, className: night ? 'night' : '' });
+  const st: Stage = stage(ctx, { image: imageFor(), alt: alt(), focus: 0.55, className: night ? `night${imageFor() !== 'room_night' ? ' dusked' : ''}` : '' });
   ctx.root.classList.toggle('night', night);
 
   // The picture on the television is whatever was last watched.
   const screen = h('canvas', { class: 'room-screen', 'aria-hidden': 'true' });
   st.layer.append(screen);
-  const channel = () => findChannel(store.get().lastChannel, now(), (id) => store.has(id));
+  const corridorFeed = feed('The Corridor', 'corridor-960', 'the corridor, on television, from where you were just standing');
+  const channel = () =>
+    ctx.variant('room.corridor-on-tv') ? corridorFeed : findChannel(store.get().lastChannel, now(), (id) => store.has(id));
   const prog = runProgram(ctx, screen, channel, { scale: 0.5 });
 
-  const tv = st.addHotspot({ id: 'tv', label: '', box: [...TV.normal], to: '/tv', hint: 'the television' });
+  const tv = st.addHotspot({
+    id: 'tv',
+    label: '',
+    box: [...TV.normal],
+    to: '/tv',
+    hint: 'the television',
+    onActivate: () => {
+      if (ctx.variant('room.corridor-on-tv')) updateSession((s) => (s.loop = 2));
+    },
+  });
   const chair = st.addHotspot({
     id: 'chair',
     label: '',
     box: [...CHAIR.normal],
     hint: 'the chair',
     onActivate: () => {
+      if (elsewhere()) {
+        // Ask the room that has it to give it back.
+        tabs.send('tv:take', { to: tabs.id });
+        tabs.setFact('away', false);
+        ctx.sound.play('thunk');
+        if (ctx.discover('tv-fetched')) ctx.whisper('you called it back from the other room.');
+        return;
+      }
       store.update((s) => (s.tvMoved = !s.tvMoved));
       ctx.sound.play('thunk');
       if (ctx.discover('chair')) ctx.whisper('the chair is empty now.');
@@ -94,16 +133,111 @@ export function mount(ctx: SceneContext): void {
   function place(el: HTMLElement, b: readonly number[]) {
     Object.assign(el.style, { left: `${b[0]}%`, top: `${b[1]}%`, width: `${b[2]}%`, height: `${b[3]}%` });
   }
+  let lastImage = '';
   function layout() {
     const m = moved();
+    const gone = elsewhere();
     place(screen, m ? SCREEN.moved : SCREEN.normal);
     place(tv, m ? TV.moved : TV.normal);
-    place(chair, m ? CHAIR.moved : CHAIR.normal);
+    place(chair, m || gone ? CHAIR.moved : CHAIR.normal);
+    screen.hidden = gone;
+    tv.hidden = gone;
     tv.setAttribute('aria-label', `the television, showing channel ${store.get().lastChannel}`);
-    chair.setAttribute('aria-label', m ? 'the empty chair' : 'the chair under the television');
-    st.setImage(imageFor(), alt());
+    chair.setAttribute(
+      'aria-label',
+      gone ? 'the empty chair. the television is in the other room' : m ? 'the empty chair' : 'the chair under the television',
+    );
+    const next = imageFor();
+    if (next !== lastImage) st.setImage(next, alt());
+    lastImage = next;
+    line.textContent = gone ? 'it is in the other room.' : sentence;
   }
-  layout();
+
+  // Another tab gives the television away when asked; a television switched
+  // off in one room is off in all of them.
+  const offElsewhere = () => tabs.others().some((p) => p.facts.tvOff === true);
+  const applyPower = () => {
+    if (unplugged) return;
+    const off = offElsewhere();
+    screen.classList.toggle('dark', off);
+    prog.paused(off);
+  };
+  ctx.onCleanup(
+    tabs.on('tv:take', (d) => {
+      if (d.to === tabs.id || !tabs.isEldestIn('room')) return;
+      tabs.setFact('away', true);
+      ctx.whisper('someone took the television into the other room.');
+      setTimeout(layout, 50);
+    }),
+  );
+  ctx.onCleanup(
+    tabs.on('tv:power', (d) => ctx.whisper(d.on ? 'somewhere, it came back on.' : 'it went dark. someone turned it off in the other room.')),
+  );
+  ctx.onCleanup(tabs.on('window:look', () => ctx.whisper('someone is looking in through the window.')));
+  ctx.onCleanup(
+    tabs.on('object:041', () => {
+      if (String(store.flag('object:041', '')) === 'room' && !portrait.isConnected) {
+        st.layer.append(portrait);
+        ctx.whisper('a photograph has appeared on the wall.');
+      }
+    }),
+  );
+  let wasElsewhere = elsewhere();
+  ctx.onCleanup(
+    tabs.onChange(() => {
+      applyPower();
+      if (elsewhere() !== wasElsewhere) {
+        wasElsewhere = elsewhere();
+        if (wasElsewhere) ctx.discover('tv-elsewhere');
+        layout();
+      }
+    }),
+  );
+  ctx.setTimer(() => {
+    // Presence takes a heartbeat to settle on arrival.
+    if (elsewhere() !== wasElsewhere) {
+      wasElsewhere = elsewhere();
+      if (wasElsewhere) ctx.discover('tv-elsewhere');
+      layout();
+    }
+    applyPower();
+  }, 450);
+
+  // Authored continuity: things the room has acquired.
+  if (ctx.variant('room.mirrored')) {
+    st.frame.classList.add('mirrored');
+    ctx.discover('mirrored-room');
+  }
+  const portrait = h(
+    'a',
+    { class: 'portrait', href: '/frame', 'aria-label': 'a small framed photograph of this room, on the wall of this room' },
+    h('img', { src: '/assets/scenes/room-960.webp', alt: '', draggable: 'false' }),
+  );
+  if (ctx.variant('room.self-portrait')) st.layer.append(portrait);
+  if (ctx.variant('room.label'))
+    st.layer.append(h('span', { class: 'object-label', role: 'note', 'aria-label': 'a catalogue label on the chair: 001', text: '001' }));
+  if (ctx.variant('room.clock')) {
+    const spots = [
+      [33, 10],
+      [80, 7],
+      [20, 46],
+    ];
+    const [x, y] = spots[store.get().visits % spots.length];
+    const minutes = store.flag('clock:unseen', 0) / 60000;
+    st.layer.append(
+      h(
+        'a',
+        {
+          class: 'wall-clock',
+          href: '/institute/objects#052',
+          style: `left:${x}%;top:${y}%;--m:${(minutes * 6) % 360}deg;--h:${(minutes / 2) % 360}deg`,
+          'aria-label': 'a clock on the wall. it reads approximately elsewhere',
+        },
+        h('i', { class: 'hh' }),
+        h('i', { class: 'mm' }),
+      ),
+    );
+  }
 
   // Words on the paper.
   const mark = h(
@@ -135,14 +269,31 @@ export function mount(ctx: SceneContext): void {
       },
     }),
   );
-  const line = h('p', { class: 'caption', text: 'I left it on for you.' });
-  const foot = h('p', { class: 'room-foot', text: 'nothing here is particularly important.' });
+  const sentence = ctx.variant('room.caption-again')
+    ? 'It was already on when I got here.'
+    : ctx.variant('room.caption-returned')
+      ? 'I left it on for you again.'
+      : 'I left it on for you.';
+  const line = h('p', { class: 'caption', text: sentence });
+  const foot = h(
+    'p',
+    { class: 'room-foot' },
+    'nothing here is particularly important.',
+    h('span', { class: 'selection-only', text: ' except the chair. ask the institute (dial 411).' }),
+  );
   ctx.root.append(mark, exits, line, foot);
+  layout();
 
   // The room notices who comes back.
   const s = store.get();
-  if (!sessionStorage.getItem('arpjw:greeted')) {
+  let greeted = false;
+  try {
+    greeted = sessionStorage.getItem('arpjw:greeted') === '1';
     sessionStorage.setItem('arpjw:greeted', '1');
+  } catch {
+    greeted = true;
+  }
+  if (!greeted) {
     const away = (Date.now() - s.lastVisit) / 86_400_000;
     if (isAnniversary())
       ctx.whisper(`it has been ${Math.round(daysSinceFounding() / 365)} year. it is still on.`, 7000);

@@ -11,6 +11,14 @@
 
 To test time-based behaviour, open any page with `?t=2026-12-06T01:30` (an ISO date/time). The override lasts until the page is reloaded without it.
 
+## Phase II upkeep
+
+- Regenerate Institute PDFs after editing papers: `node --experimental-strip-types scripts/make-papers.mjs`.
+- New paper slugs must be added to `PAPER_SLUGS` in `world/src/world/graph.ts` (a unit test checks this).
+- New variants go in `world/src/world/continuity.ts`; keep them deterministic and add a row to `world-continuity.md`.
+- New cross-tab events: keep payloads to strings, numbers and booleans, and document them in `cross-tab-protocol.md`.
+- `?debug=1` shows variants, flags, tabs and the session path.
+
 ## Performance notes
 - Initial load is the HTML shell, ~9 kB gzipped of JS, CSS, and one 960 px or 1800 px WebP of the room (preloaded by viewport). Everything else loads when you walk to it.
 - Canvases cap device-pixel-ratio and pause when the tab is hidden. Particle life (channel 06) uses 420 particles; lower the default `n` in `simulations/particle-life.ts` if it stutters on slow phones.

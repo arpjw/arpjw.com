@@ -27,6 +27,20 @@ const ROUTES = [
   '/after',
   '/credits',
   ...['00', '01', '02', '03', '04', '05', '06', '07', '55', '99'].map((c) => `/tv/${c}`),
+  '/frame',
+  '/home',
+  '/c',
+  '/mirror',
+  '/institute',
+  '/institute/papers',
+  '/institute/objects',
+  '/institute/correspondence',
+  ...readFileSync(join(root, 'world/src/world/graph.ts'), 'utf8')
+    .match(/PAPER_SLUGS = \[([^\]]*)\]/)[1]
+    .match(/'[^']+'/g)
+    .map((s) => `/institute/papers/${s.slice(1, -1)}`),
+  '/unfinished',
+  '/appointment',
 ];
 
 if (!existsSync(join(build, 'index.html'))) throw new Error('run vite build first');

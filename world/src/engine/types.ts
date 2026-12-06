@@ -1,5 +1,7 @@
 import type { Store } from './state';
 import type { Sound } from './audio';
+import type { Tabs } from './tabs';
+import type { Session } from './session';
 
 export interface SceneContext {
   root: HTMLElement;
@@ -18,6 +20,12 @@ export interface SceneContext {
   /** requestAnimationFrame loop that stops on unmount and pauses when hidden. */
   loop: (fn: (t: number, dt: number) => void) => void;
   setTimer: (fn: () => void, ms: number, repeat?: boolean) => void;
+  /** Other open ARPJW tabs on this origin. */
+  tabs: Tabs;
+  /** This tab's temporary session (route walked, loop stage). */
+  session: () => Session;
+  /** Whether an authored continuity variant is active for this scene right now. */
+  variant: (id: string) => boolean;
 }
 
 export type SceneModule = { mount: (ctx: SceneContext) => void };

@@ -1,7 +1,8 @@
 import type { SceneContext } from '../engine/types';
 import { h } from '../ui/dom';
 import { caption, exits, stage } from '../ui/stage';
-import { calls, wrongNumber } from '../content/transmissions';
+import { calls, transcriptFor, wrongNumber } from '../content/transmissions';
+import { now } from '../engine/time';
 import { hash } from '../engine/time';
 import './telephone.css';
 
@@ -82,6 +83,7 @@ export function mount(ctx: SceneContext): void {
     dialTimer = window.setTimeout(connect, 2200);
   }
 
+  let lastDialled = '';
   function connect() {
     clearTimeout(dialTimer);
     if (!number) return;
@@ -89,8 +91,20 @@ export function mount(ctx: SceneContext): void {
     number = '';
     store.update((s) => (s.calls += 1));
     const call = calls.find((c) => c.match.test(dialled));
-    const lines = call?.transcript ?? wrongNumber[hash(dialled) % wrongNumber.length];
+    const repeat = dialled === lastDialled;
+    lastDialled = dialled;
+    const env = {
+      now: now(),
+      others: ctx.tabs.others().length,
+      stairs: Math.abs(store.get().staircase.up - store.get().staircase.down),
+      unseenMinutes: Number(store.flag('clock:unseen', 0)) / 60000,
+      repeat,
+    };
+    const lines = call ? transcriptFor(call, env) : wrongNumber[hash(dialled) % wrongNumber.length];
     if (call?.discovery) ctx.discover(call.discovery);
+    if (call?.effect === 'ring-room' && env.others > 0) {
+      ctx.tabs.send('phone:ring', { from: ctx.tabs.id, at: Date.now() });
+    }
     stopTone = sound.tone('ring');
     transcript.replaceChildren();
     const delay = ctx.reducedMotion() ? 300 : 2400;
@@ -109,10 +123,13 @@ export function mount(ctx: SceneContext): void {
 
   hang.addEventListener('click', hangUp);
   const onKey = (e: KeyboardEvent) => {
-    if (!offHook) return;
+    if (!offHook || e.metaKey || e.ctrlKey || e.altKey) return;
     if (/^[0-9*#]$/.test(e.key)) press(e.key);
     else if (e.key === 'Enter') connect();
     else if (e.key === 'Escape') hangUp();
+    else return;
+    // The focused keypad button would otherwise press itself as well.
+    e.preventDefault();
   };
   document.addEventListener('keydown', onKey);
   ctx.onCleanup(() => {
@@ -128,6 +145,21 @@ export function mount(ctx: SceneContext): void {
     onActivate: lift,
   });
   st.addHotspot({ id: 'horizon', label: 'the horizon', box: [75, 50, 25, 10], to: '/window', hidden: true });
+  // Answering a call placed from another tab of this site.
+  if (ctx.query.has('answer')) {
+    history.replaceState(null, '', '/telephone');
+    const at = Number(ctx.query.get('answer')) || 0;
+    const fresh = Date.now() - at < 90_000 && store.flag('ring:answered', 0) !== at;
+    if (fresh) {
+      store.setFlag('ring:answered', at);
+      lift();
+      const lines = ['hello?', '…', 'oh. it’s you.', 'you called from the other room.', 'there is nothing to say. it was good to hear it ring.'];
+      lines.forEach((l, i) => ctx.setTimer(() => transcript.append(h('p', { text: l })), (ctx.reducedMotion() ? 0 : 1200) * i + 400));
+      ctx.discover('called-yourself');
+    } else {
+      ctx.setTimer(() => ctx.whisper('it has stopped ringing.'), 400);
+    }
+  }
   exits(ctx, [
     { label: 'pick up', onClick: lift },
     { label: 'swim back', to: '/' },
