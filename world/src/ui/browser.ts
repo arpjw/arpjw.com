@@ -43,7 +43,21 @@ export function iconFor(place: string, dark = false): string {
   return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="${bg}"/>${body}</svg>`)}`;
 }
 
-export function mountBrowserLife({ store, tabs }: { store: Store; tabs: Tabs }) {
+/** Words that answer when typed anywhere outside a text field. */
+export const TYPED: Record<string, string> = {
+  where: 'here.',
+  hello: 'hello. (it is quieter than you think in here.)',
+  arpjw: 'yes?',
+  win: 'not here. try the desert computer.',
+};
+
+/** Returns the reply for the end of a typed buffer, if any. */
+export function typedReply(buffer: string): string | null {
+  for (const [word, reply] of Object.entries(TYPED)) if (buffer.endsWith(word)) return reply;
+  return null;
+}
+
+export function mountBrowserLife({ store, tabs, whisper }: { store: Store; tabs: Tabs; whisper: (t: string) => void }) {
   let place = 'room';
   let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
   if (!link) {
@@ -68,6 +82,35 @@ export function mountBrowserLife({ store, tabs }: { store: Store; tabs: Tabs }) 
         store.setFlag('clock:unseen', store.flag('clock:unseen', 0) + unseen);
       }
     }
+  });
+
+  // Typing a word to the page, with nowhere to type it.
+  let buffer = '';
+  document.addEventListener('keydown', (e) => {
+    const t = e.target as HTMLElement | null;
+    if (e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1) return;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    buffer = (buffer + e.key.toLowerCase()).slice(-12);
+    const reply = typedReply(buffer);
+    if (reply) {
+      buffer = '';
+      whisper(reply);
+      store.discover('typed');
+    }
+  });
+
+  // Making the window very narrow: the room notices it has less space.
+  let narrow = window.innerWidth < 420;
+  window.addEventListener('resize', () => {
+    const now = window.innerWidth < 420;
+    if (now && !narrow && place === 'room') whisper('it is a smaller room now. the chair still fits.');
+    narrow = now;
+  });
+
+  // Copying is allowed. The page only notices what you selected.
+  document.addEventListener('selectionchange', () => {
+    const sel = document.getSelection()?.toString().trim().toLowerCase() ?? '';
+    if (sel === 'nothing here is particularly important.') store.discover('selected-nothing');
   });
 
   return {

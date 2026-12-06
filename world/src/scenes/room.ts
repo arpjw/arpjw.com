@@ -49,7 +49,7 @@ export function mount(ctx: SceneContext): void {
   ctx.sound.bed('room', 'room');
   ctx.onCleanup(() => ctx.sound.bed('room', 'room')());
 
-  const st: Stage = stage(ctx, { image: imageFor(), alt: alt(), focus: 0.55, className: night ? 'night' : '' });
+  const st: Stage = stage(ctx, { image: imageFor(), alt: alt(), focus: 0.55, className: night ? `night${imageFor() !== 'room_night' ? ' dusked' : ''}` : '' });
   ctx.root.classList.toggle('night', night);
 
   // The picture on the television is whatever was last watched.
@@ -173,6 +173,7 @@ export function mount(ctx: SceneContext): void {
   ctx.onCleanup(
     tabs.on('tv:power', (d) => ctx.whisper(d.on ? 'somewhere, it came back on.' : 'it went dark. someone turned it off in the other room.')),
   );
+  ctx.onCleanup(tabs.on('window:look', () => ctx.whisper('someone is looking in through the window.')));
   ctx.onCleanup(
     tabs.on('object:041', () => {
       if (String(store.flag('object:041', '')) === 'room' && !portrait.isConnected) {
@@ -274,7 +275,12 @@ export function mount(ctx: SceneContext): void {
       ? 'I left it on for you again.'
       : 'I left it on for you.';
   const line = h('p', { class: 'caption', text: sentence });
-  const foot = h('p', { class: 'room-foot', text: 'nothing here is particularly important.' });
+  const foot = h(
+    'p',
+    { class: 'room-foot' },
+    'nothing here is particularly important.',
+    h('span', { class: 'selection-only', text: ' except the chair. ask the institute (dial 411).' }),
+  );
   ctx.root.append(mark, exits, line, foot);
   layout();
 

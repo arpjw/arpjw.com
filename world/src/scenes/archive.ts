@@ -11,6 +11,34 @@ export function mount(ctx: SceneContext): void {
   ctx.root.append(h('div', { class: 'archive' }, desk), inspect);
 
   const items = artifacts.filter((a) => !a.requires || ctx.store.has(a.requires));
+  // Object 041 is exclusive: it is either here or on the wall of the room.
+  const onWall = String(ctx.store.flag('object:041', '')) === 'room';
+  items.push(
+    onWall
+      ? {
+          id: 'a-041',
+          kind: 'card',
+          label: 'an empty photograph sleeve labelled 041',
+          x: 70,
+          y: 64,
+          rotate: 5,
+          front: '041',
+          back: ['041 — photograph of a white room.', 'out on loan to the room.', 'please return when finished looking.'],
+          leadsTo: '/',
+        }
+      : {
+          id: 'a-041',
+          kind: 'photo',
+          label: 'photograph 041: a white room with a photograph on its wall',
+          x: 70,
+          y: 64,
+          rotate: 5,
+          front: '041',
+          image: 'white_room-960',
+          back: ['041.', 'the photograph in this photograph is also 041.', 'catalogued by the Institute.'],
+          leadsTo: '/frame',
+        },
+  );
   if (isAnniversary()) {
     items.push({
       id: 'a-cake',

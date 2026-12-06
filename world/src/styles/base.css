@@ -450,3 +450,32 @@ main.arriving {
 .ringing a {
   color: var(--red);
 }
+
+/* Visible only when selected: the same colour as the paper until then. */
+.selection-only {
+  color: transparent;
+}
+.selection-only::selection {
+  color: var(--paper);
+  background: var(--ink);
+}
+.printed {
+  display: none;
+}
+@media print {
+  body > *:not(.printed) {
+    display: none !important;
+  }
+  .printed {
+    display: block;
+    margin: 30vh auto 0;
+    max-width: 30em;
+    font-style: italic;
+    color: #000;
+  }
+  .printed p:last-child {
+    margin-top: 4em;
+    font-size: 10pt;
+    font-style: normal;
+  }
+}

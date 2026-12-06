@@ -5,6 +5,7 @@ import { Router } from './engine/router';
 import { Tabs } from './engine/tabs';
 import { mountDebug } from './ui/debug';
 import { mountBrowserLife } from './ui/browser';
+import { LAYERS } from './engine/music';
 import { setClockOverride } from './engine/time';
 import { mountControls } from './ui/controls';
 
@@ -54,7 +55,8 @@ store.update((s) => {
 const tabs = new Tabs();
 // A page shown inside another page (the old computer's browser) is not a separate room.
 if (window.top === window) tabs.start();
-const browser = mountBrowserLife({ store, tabs });
+const browser = mountBrowserLife({ store, tabs, whisper });
+let stopLayer: () => void = () => {};
 const router = new Router({
   root,
   store,
@@ -67,6 +69,11 @@ const router = new Router({
   onEnter: (place, variants) => {
     browser.enter(place);
     sound.motif(place);
+    // Five places each play one layer of the same piece, in time across tabs.
+    stopLayer();
+    const layer = LAYERS.find((l) => l.id === place);
+    stopLayer = layer ? sound.layer('place', layer.id) : () => {};
+    if (layer && sound.on) announce(`music: ${layer.name}, ${layer.text}.`);
     debug?.update(place, variants);
   },
 });

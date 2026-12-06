@@ -146,3 +146,7 @@
   height: 38%;
   transform: rotate(var(--m));
 }
+
+.dusked .stage-img {
+  filter: brightness(0.42) saturate(0.55) contrast(1.08);
+}

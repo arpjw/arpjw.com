@@ -1,12 +1,13 @@
 import type { SceneContext } from '../engine/types';
 import { h } from '../ui/dom';
-import { caption, exits, stage } from '../ui/stage';
+import { caption, exits, src, stage } from '../ui/stage';
 import { VIEWS, viewAt, type View } from '../window/views';
 import { broadcastSeconds } from '../engine/time';
 import './window.css';
 
 /** Glass of the window photograph, in percent. The view is painted under it. */
 const GLASS = [24.5, 10, 51.7, 57.6];
+const ROOM_CAPTION = 'it is the room. from outside, through its own window.';
 
 export function mount(ctx: SceneContext): void {
   const st = stage(ctx, {
@@ -25,6 +26,16 @@ export function mount(ctx: SceneContext): void {
 
   let paused = false;
   let manual: number | null = null;
+  // window.faces-itself: with the room open in another tab, the glass looks into it.
+  let facing = ctx.variant('window.faces-itself');
+  const roomImg = new Image();
+  roomImg.src = src('room-960');
+  const n = ctx.store.flag('window-views', 0) + 1;
+  ctx.store.setFlag('window-views', n);
+  if (facing) {
+    ctx.discover('window-faces-itself');
+    ctx.tabs.send('window:look', {});
+  }
   let current: View | null = null;
   let stopBed = () => {};
   ctx.onCleanup(() => stopBed());
@@ -37,6 +48,29 @@ export function mount(ctx: SceneContext): void {
     if (cv.width !== w || cv.height !== hh) {
       cv.width = w;
       cv.height = hh;
+    }
+    if (facing) {
+      if (current !== null) current = null;
+      if (line.textContent !== ROOM_CAPTION) {
+        line.textContent = ROOM_CAPTION;
+        live.textContent = 'outside: the room, seen from outside through its own window. the television is on.';
+        stopBed();
+        stopBed = () => {};
+        light.classList.remove('on');
+      }
+      if (roomImg.complete && roomImg.naturalWidth) {
+        g.save();
+        g.translate(w, 0);
+        g.scale(-1, 1);
+        const sc = Math.max(w / roomImg.naturalWidth, hh / roomImg.naturalHeight) * 1.25;
+        const iw = roomImg.naturalWidth * sc,
+          ih = roomImg.naturalHeight * sc;
+        g.drawImage(roomImg, (w - iw) * 0.62, (hh - ih) * 0.55, iw, ih);
+        g.fillStyle = 'rgba(16,17,15,0.28)';
+        g.fillRect(0, 0, w, hh);
+        g.restore();
+      }
+      return;
     }
     const idx = manual ?? viewAt(broadcastSeconds());
     const view = VIEWS[idx];
@@ -66,6 +100,10 @@ export function mount(ctx: SceneContext): void {
     box: [GLASS[0], GLASS[1], GLASS[2], GLASS[3] - 12],
     hidden: true,
     onActivate: () => {
+      if (facing) {
+        facing = false;
+        return;
+      }
       manual = ((manual ?? viewAt(broadcastSeconds())) + 1) % VIEWS.length;
       ctx.discover('window-changed');
     },
