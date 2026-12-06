@@ -113,7 +113,29 @@ export class Sound {
   /** Side B of the cassette, or the same knocks heard from under the water. */
   recording(kind: 'side-b' | 'under-water'): () => void {
     if (!this.on || !this.ctx || !this.master) return () => undefined;
-    return playRecording(kind, this.ctx, this.master);
+    const ctx = this.ctx;
+    const master = this.master;
+    if (ctx.state === 'running') return playRecording(kind, ctx, master);
+    // Arrived without a gesture: the browser holds audio until the first one.
+    let stop: () => void = () => undefined;
+    let cancelled = false;
+    const go = () => {
+      off();
+      void ctx.resume().then(() => {
+        if (!cancelled) stop = playRecording(kind, ctx, master);
+      });
+    };
+    const off = () => {
+      window.removeEventListener('pointerdown', go);
+      window.removeEventListener('keydown', go);
+    };
+    window.addEventListener('pointerdown', go, { once: true });
+    window.addEventListener('keydown', go, { once: true });
+    return () => {
+      cancelled = true;
+      off();
+      stop();
+    };
   }
 
   analyser(): AnalyserNode | null {

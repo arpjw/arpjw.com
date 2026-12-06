@@ -227,14 +227,14 @@ const ch04: Channel = {
     return {
       draw(ctx, env) {
         if (began < 0) began = env.t;
-        view = platformView(env.t - began, env.still);
-        const z = 1.08 + 0.04 * Math.sin(env.t * 0.03);
+        view = platformView(env.preview ? 0 : env.t - began, env.still);
+        const z = env.still ? 1.08 : 1.08 + 0.04 * Math.sin(env.t * 0.03);
         ctx.fillStyle = '#0b0b09';
         ctx.fillRect(0, 0, env.w, env.h);
         if (img.complete && img.naturalWidth) {
           const w = env.w * z;
           const h = (w * img.naturalHeight) / img.naturalWidth;
-          const x = (env.w - w) / 2 - env.w * 0.02 * Math.sin(env.t * 0.02);
+          const x = (env.w - w) / 2 - (env.still ? 0 : env.w * 0.02 * Math.sin(env.t * 0.02));
           const y = (env.h - h) / 2;
           if (view.phase !== 'here' && gone.complete && gone.naturalWidth) ctx.drawImage(gone, x, y, w, h);
           if (view.phase !== 'gone') {

@@ -119,7 +119,12 @@ export function mount(ctx: SceneContext): void {
     if (a.id === 'a001') card.classList.add('turned');
     turn.focus();
   }
-  let stopTape = () => {};
+  let tapeRun = 0;
+  let stopSound = () => {};
+  const stopTape = () => {
+    tapeRun++;
+    stopSound();
+  };
   ctx.onCleanup(() => stopTape());
   function tapeActions(card: HTMLElement, actions: HTMLElement) {
     const heard = h('div', { class: 'tape-heard', 'aria-live': 'polite' });
@@ -139,9 +144,11 @@ export function mount(ctx: SceneContext): void {
       stopTape();
       heard.replaceChildren();
       card.classList.add('turned');
-      stopTape = ctx.sound.recording('side-b');
+      const run = tapeRun;
+      stopSound = ctx.sound.recording('side-b');
       TAPE_B.forEach((l, i) =>
         ctx.setTimer(() => {
+          if (run !== tapeRun) return;
           heard.append(h('p', { text: l.text }));
           if (i === TAPE_B.length - 1) {
             store.setFlag('tape:heard', true);

@@ -11,6 +11,21 @@ async function openArtifact(page: Page, label: RegExp) {
 }
 
 test.describe('five errands', () => {
+  test('putting side B back before the end does not count as hearing it', async ({ page }) => {
+    await page.goto('/archive');
+    await page.evaluate(() => {
+      const st = JSON.parse(localStorage.getItem('arpjw:somewhere') ?? '{}');
+      st.flags = { ...(st.flags ?? {}), 'tape:recorded': true, 'tape:at': 'desk' };
+      localStorage.setItem('arpjw:somewhere', JSON.stringify(st));
+    });
+    await openArtifact(page, /cassette/);
+    await page.getByRole('button', { name: 'play side b' }).click();
+    await expect(page.locator('.tape-heard')).toContainText('shallow water', { timeout: 5000 });
+    await page.getByRole('button', { name: 'put it back' }).click();
+    await page.waitForTimeout(13500);
+    expect((await flags(page))['tape:heard']).toBeFalsy();
+  });
+
   test('side B records the booth after you leave it there', async ({ page }) => {
     await openArtifact(page, /cassette/);
     await page.getByRole('button', { name: 'turn it over' }).click();
@@ -31,11 +46,18 @@ test.describe('five errands', () => {
 
     await openArtifact(page, /cassette/);
     await page.getByRole('button', { name: 'play side b' }).click();
+    await page.waitForTimeout(1000);
+    // playing it again starts it over rather than layering a second copy
+    await page.getByRole('button', { name: 'play side b' }).click();
     const heard = page.locator('.tape-heard');
     await expect(heard).toContainText('shallow water', { timeout: 5000 });
     await expect(heard).toContainText('the receiver settles');
     await expect(heard.getByText('(a knock.)')).toHaveCount(3, { timeout: 15000 });
     await expect.poll(async () => (await flags(page))['tape:heard'], { timeout: 15000 }).toBe(true);
+    await expect(heard).toContainText('the end of the tape');
+    await page.waitForTimeout(1500);
+    await expect(heard.getByText('(a knock.)')).toHaveCount(3);
+    await expect(heard.getByText(/the end of the tape/)).toHaveCount(1);
     // side A still goes where it always went
     await expect(page.getByRole('link', { name: /follow it|go there/ })).toHaveAttribute('href', '/tv/01');
 

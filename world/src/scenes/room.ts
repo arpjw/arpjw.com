@@ -70,7 +70,7 @@ export function mount(ctx: SceneContext): void {
     ctx.variant('room.corridor-on-tv')
       ? corridorFeed
       : findChannel(store.get().lastChannel, now(), (id) => store.has(id));
-  const prog = runProgram(ctx, screen, channel, { scale: 0.5 });
+  const prog = runProgram(ctx, screen, channel, { scale: 0.5, preview: true });
 
   const tv = st.addHotspot({
     id: 'tv',
