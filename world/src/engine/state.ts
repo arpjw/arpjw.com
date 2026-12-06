@@ -9,8 +9,10 @@ export interface Preferences {
   effects: boolean;
 }
 
+export type FlagValue = string | number | boolean;
+
 export interface WorldState {
-  version: 1;
+  version: 2;
   firstVisit: number;
   visits: number;
   lastVisit: number;
@@ -21,8 +23,14 @@ export interface WorldState {
   tvMoved: boolean;
   staircase: { up: number; down: number };
   calls: number;
+  /** Authored world facts that continuity variants read (v2). */
+  flags: Record<string, FlagValue>;
+  /** Layers of the composition that have been heard, by place id (v2). */
+  layers: string[];
   prefs: Preferences;
 }
+
+export const STATE_VERSION = 2;
 
 const KEY = 'arpjw:somewhere';
 
@@ -34,7 +42,7 @@ export const defaultPrefs = (): Preferences => ({
 });
 
 export const freshState = (now = Date.now()): WorldState => ({
-  version: 1,
+  version: 2,
   firstVisit: now,
   visits: 0,
   lastVisit: now,
@@ -45,6 +53,8 @@ export const freshState = (now = Date.now()): WorldState => ({
   tvMoved: false,
   staircase: { up: 0, down: 0 },
   calls: 0,
+  flags: {},
+  layers: [],
   prefs: defaultPrefs(),
 });
 
@@ -67,7 +77,7 @@ export class Store {
     try {
       const raw = this.storage.getItem(KEY);
       if (!raw) return freshState();
-      const parsed = JSON.parse(raw) as Partial<WorldState>;
+      const parsed = JSON.parse(raw) as Parameters<typeof sanitize>[0];
       return sanitize(parsed);
     } catch {
       return freshState();
@@ -98,6 +108,18 @@ export class Store {
     if (this.state.discoveries.includes(id)) return false;
     this.update((s) => s.discoveries.push(id));
     return true;
+  }
+
+  flag<T extends FlagValue>(key: string, fallback: T): T {
+    const v = this.state.flags[key];
+    return (typeof v === typeof fallback ? v : fallback) as T;
+  }
+
+  setFlag(key: string, value: FlagValue | null): void {
+    this.update((s) => {
+      if (value === null) delete s.flags[key];
+      else s.flags[key] = value;
+    });
   }
 
   has(id: string): boolean {
@@ -144,11 +166,26 @@ const strings = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, 500) : [];
 const num = (v: unknown, d: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 
-export function sanitize(p: Partial<WorldState>): WorldState {
+const flagsOf = (v: unknown): Record<string, FlagValue> => {
+  const out: Record<string, FlagValue> = {};
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+  for (const [k, x] of Object.entries(v as Record<string, unknown>).slice(0, 200)) {
+    if (k.length > 64) continue;
+    if (typeof x === 'boolean' || (typeof x === 'number' && Number.isFinite(x))) out[k] = x;
+    else if (typeof x === 'string') out[k] = x.slice(0, 200);
+  }
+  return out;
+};
+
+/**
+ * Accepts any earlier shape of the state (v1 had no flags or layers) and
+ * returns a current one. Preferences and discoveries are always carried over.
+ */
+export function sanitize(p: Partial<Omit<WorldState, 'version'>> & { version?: number }): WorldState {
   const base = freshState();
   const prefs = (p.prefs ?? {}) as Partial<Preferences>;
   return {
-    version: 1,
+    version: 2,
     firstVisit: num(p.firstVisit, base.firstVisit),
     visits: Math.max(0, Math.floor(num(p.visits, 0))),
     lastVisit: num(p.lastVisit, base.lastVisit),
@@ -162,6 +199,8 @@ export function sanitize(p: Partial<WorldState>): WorldState {
       down: Math.max(0, num(p.staircase?.down, 0)),
     },
     calls: Math.max(0, num(p.calls, 0)),
+    flags: flagsOf(p.flags),
+    layers: strings(p.layers),
     prefs: {
       sound: prefs.sound === true,
       volume: Math.min(1, Math.max(0, num(prefs.volume, base.prefs.volume))),

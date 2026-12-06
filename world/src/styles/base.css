@@ -428,3 +428,25 @@ main.arriving {
     animation: none;
   }
 }
+
+.ringing {
+  position: fixed;
+  top: 2.4vh;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 45;
+  font-style: italic;
+  font-size: 14px;
+  color: var(--ink);
+  background: rgba(230, 227, 217, 0.92);
+  padding: 0.4em 0.9em;
+  box-shadow: 0 6px 18px -10px rgba(16, 17, 15, 0.6);
+  max-width: 90vw;
+  text-align: center;
+}
+.ringing[hidden] {
+  display: none;
+}
+.ringing a {
+  color: var(--red);
+}

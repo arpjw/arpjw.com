@@ -2,6 +2,9 @@ import './styles/base.css';
 import { Store } from './engine/state';
 import { Sound } from './engine/audio';
 import { Router } from './engine/router';
+import { Tabs } from './engine/tabs';
+import { mountDebug } from './ui/debug';
+import { mountBrowserLife } from './ui/browser';
 import { setClockOverride } from './engine/time';
 import { mountControls } from './ui/controls';
 
@@ -48,7 +51,54 @@ store.update((s) => {
   s.lastVisit = Date.now();
 });
 
-const router = new Router({ root, store, sound, reducedMotion, effects, announce, whisper });
+const tabs = new Tabs();
+// A page shown inside another page (the old computer's browser) is not a separate room.
+if (window.top === window) tabs.start();
+const browser = mountBrowserLife({ store, tabs });
+const router = new Router({
+  root,
+  store,
+  sound,
+  reducedMotion,
+  effects,
+  announce,
+  whisper,
+  tabs,
+  onEnter: (place, variants) => {
+    browser.enter(place);
+    sound.motif(place);
+    debug?.update(place, variants);
+  },
+});
+const debug = mountDebug({ store, tabs, router });
+// A telephone dialled in another tab of this site rings here.
+const ringing = document.createElement('div');
+ringing.className = 'ringing';
+ringing.setAttribute('role', 'status');
+ringing.hidden = true;
+let ringTimer = 0;
+let stopRing: () => void = () => {};
+tabs.on('phone:ring', () => {
+  if (router.current === 'telephone') return;
+  ringing.replaceChildren(
+    document.createTextNode('a telephone is ringing in another room. '),
+    Object.assign(document.createElement('a'), { href: '/telephone?answer=1', textContent: 'answer it' }),
+  );
+  ringing.hidden = false;
+  stopRing();
+  stopRing = sound.tone('ring');
+  clearTimeout(ringTimer);
+  ringTimer = window.setTimeout(() => {
+    ringing.hidden = true;
+    stopRing();
+  }, 20000);
+});
+ringing.addEventListener('click', () => {
+  ringing.hidden = true;
+  stopRing();
+});
+document.body.append(ringing);
+
 mountControls({ store, sound, go: (p) => router.go(p), current: () => router.current });
 router.start();
 

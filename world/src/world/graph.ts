@@ -5,6 +5,20 @@ import type { PlaceNode } from '../engine/types';
  * connects to. Scenes render these connections as objects; the graph is the
  * source of truth for routing, the places list, publishing and tests.
  */
+/** Paper routes; must match content/papers.ts (checked by tests). */
+export const PAPER_SLUGS = [
+  'recurrence-of-room-001',
+  'missing-television',
+  'chair-problem',
+  'negative-mass-of-an-ordinary-cup',
+  'temporal-drift-in-channel-00',
+  'failed-attempt-to-establish-location',
+  'broadcast-before-transmission',
+  'windows-that-face-themselves',
+  'persistence-of-object-037',
+  'corridor-is-not-a-corridor',
+];
+
 export const places: PlaceNode[] = [
   {
     id: 'room',
@@ -194,6 +208,88 @@ export const places: PlaceNode[] = [
     description: 'Where things came from, and what is kept about you: nothing leaves your browser.',
     connections: [{ to: 'room', via: 'return' }],
     load: () => import('../scenes/small'),
+  },
+  {
+    id: 'frame',
+    path: '/frame',
+    title: 'The Photograph',
+    description: 'A white room with a photograph of a white room on the wall. You can go closer, four times.',
+    connections: [
+      { to: 'room', via: 'step back' },
+      { to: 'corridor', via: 'leave' },
+    ],
+    hidden: true,
+    load: () => import('../scenes/frame'),
+  },
+  {
+    id: 'home',
+    path: '/home',
+    title: 'My Home Page',
+    description: 'A personal home page from 1998, made in 2026. Under construction.',
+    connections: [
+      { to: 'room', via: 'my room' },
+      { to: 'c', via: 'my computer' },
+      { to: 'mirror', via: 'the webring' },
+    ],
+    hidden: true,
+    load: () => import('../scenes/nested'),
+  },
+  {
+    id: 'c',
+    path: '/c',
+    title: 'Somewhere 98',
+    description: 'An old computer desktop. Icons for a room, a text file, a recycle bin and the internet.',
+    connections: [
+      { to: 'home', via: 'the internet' },
+      { to: 'desert', via: 'shut down' },
+    ],
+    hidden: true,
+    load: () => import('../scenes/nested'),
+  },
+  {
+    id: 'mirror',
+    path: '/mirror',
+    title: 'erom.wjpra',
+    description: 'This website, from the other side of the glass.',
+    connections: [{ to: 'room', via: 'step through' }],
+    hidden: true,
+    load: () => import('../scenes/nested'),
+  },
+  {
+    id: 'institute',
+    path: '/institute',
+    aliases: [
+      '/institute/papers',
+      '/institute/objects',
+      '/institute/correspondence',
+      ...PAPER_SLUGS.map((s) => `/institute/papers/${s}`),
+    ],
+    title: 'Institute for the Study of Somewhere Else',
+    description: 'A small fictional institute that studies this place: working papers, an object registry, correspondence.',
+    connections: [
+      { to: 'unfinished', via: 'department of unfinished things' },
+      { to: 'room', via: 'leave' },
+    ],
+    hidden: true,
+    load: () => import('../scenes/institute'),
+  },
+  {
+    id: 'unfinished',
+    path: '/unfinished',
+    title: 'Department of Unfinished Things',
+    description: 'Projects that are under way and will remain so.',
+    connections: [{ to: 'institute', via: 'the institute' }],
+    hidden: true,
+    load: () => import('../scenes/later'),
+  },
+  {
+    id: 'appointment',
+    path: '/appointment',
+    title: 'December 5, 2046',
+    description: 'An appointment. It has not been cancelled.',
+    connections: [{ to: 'room', via: 'until then' }],
+    hidden: true,
+    load: () => import('../scenes/later'),
   },
   {
     id: 'nowhere',

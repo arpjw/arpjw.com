@@ -381,6 +381,60 @@ const ch99: Channel = {
   },
 };
 
+/** Which half of a split transmission this tab receives (set by the television scene). */
+let splitPart: () => 'all' | 'even' | 'odd' = () => 'all';
+export const setSplitPart = (fn: typeof splitPart) => (splitPart = fn);
+
+export const SPLIT_MESSAGE = ['if you can read this', 'in both rooms', 'then they are', 'the same room', '', 'dial 2046'];
+
+/** Keeps every other word (by global word index) and leaves gaps for the rest. */
+export function splitLines(lines: string[], part: 'all' | 'even' | 'odd'): string[] {
+  if (part === 'all') return lines;
+  let n = 0;
+  return lines.map((l) =>
+    l
+      .split(' ')
+      .map((w) => (w && (n++ % 2 === 0) === (part === 'even') ? w : w.replace(/./g, ' ')))
+      .join(' '),
+  );
+}
+
+/** A picture fed into the television from elsewhere in the world. */
+export function feed(name: string, image: string, description: string, onClick?: () => string): Channel {
+  return {
+    number: '--',
+    name,
+    description,
+    info: description,
+    bed: 'room',
+    hidden: true,
+    create(): Program {
+      const img = loadImage(src(image));
+      const snow = makeStatic(4);
+      return {
+        draw(ctx, env) {
+          ctx.fillStyle = '#10110f';
+          ctx.fillRect(0, 0, env.w, env.h);
+          if (img.complete && img.naturalWidth) {
+            ctx.filter = 'grayscale(1) contrast(1.2) brightness(0.9)';
+            ctx.drawImage(img, 0, 0, env.w, env.h);
+            ctx.filter = 'none';
+          }
+          ctx.globalCompositeOperation = 'multiply';
+          ctx.fillStyle = 'rgba(177,200,165,1)';
+          ctx.fillRect(0, 0, env.w, env.h);
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.globalAlpha = 0.18;
+          snow(ctx, env, 1);
+          ctx.globalAlpha = 1;
+        },
+        caption: () => description,
+        click: onClick,
+      };
+    },
+  };
+}
+
 /** Channel 55 and every empty frequency. */
 export function emptyChannel(number: string): Channel {
   const signal = number === '55';
@@ -396,9 +450,17 @@ export function emptyChannel(number: string): Channel {
       return {
         draw(ctx, env: ChannelEnv) {
           snow(ctx, env, signal ? 0.25 : 0.6);
-          if (signal) centeredText(ctx, env, ['signal', '', 'touch to follow'], { size: 0.05, alpha: 0.7 });
+          if (!signal) return;
+          const part = splitPart();
+          if (part === 'all') centeredText(ctx, env, ['signal', '', 'touch to follow'], { size: 0.05, alpha: 0.7 });
+          else centeredText(ctx, env, splitLines(SPLIT_MESSAGE, part), { size: 0.05, alpha: 0.75 });
         },
-        caption: () => (signal ? 'the word signal, in the static' : null),
+        caption: () => {
+          if (!signal) return null;
+          const part = splitPart();
+          if (part === 'all') return 'the word signal, in the static';
+          return `half of a message: ${splitLines(SPLIT_MESSAGE, part).join(' ').replace(/\s+/g, ' ').trim()}`;
+        },
         click: () => (signal ? '/signal' : undefined),
       };
     },

@@ -2,6 +2,10 @@ import { match, normalise } from '../world/graph';
 import type { SceneContext } from './types';
 import type { Store } from './state';
 import type { Sound } from './audio';
+import type { Tabs } from './tabs';
+import { readSession, updateSession, type Session } from './session';
+import { activeVariants, type WorldView } from '../world/continuity';
+import { now } from './time';
 
 interface RouterDeps {
   root: HTMLElement;
@@ -11,7 +15,8 @@ interface RouterDeps {
   effects: () => boolean;
   announce: (m: string) => void;
   whisper: (t: string, ms?: number) => void;
-  onEnter?: (placeId: string) => void;
+  tabs: Tabs;
+  onEnter?: (placeId: string, variants: string[]) => void;
 }
 
 export class Router {
@@ -89,7 +94,15 @@ export class Router {
     document.body.dataset.place = place.id;
     this.current = place.id;
 
-    const ctx = this.context(root, url, params);
+    this.d.tabs.setPlace(place.id);
+    const session = updateSession((s) => {
+      if (s.path[s.path.length - 1] !== place.id) s.path.push(place.id);
+      if (!['room', 'tv', 'corridor'].includes(place.id)) s.loop = 0;
+    });
+    const view = this.view(url, session);
+    const active = activeVariants(place.id, view);
+    root.dataset.variants = active.join(' ');
+    const ctx = this.context(root, url, params, active);
     const h1 = document.createElement('h1');
     h1.className = 'sr-only';
     h1.tabIndex = -1;
@@ -103,7 +116,7 @@ export class Router {
     mod.mount(ctx);
     document.title = place.id === 'room' ? 'arpjw' : `${place.title.toLowerCase()} · arpjw`;
     this.d.store.visit(place.id);
-    this.d.onEnter?.(place.id);
+    this.d.onEnter?.(place.id, active);
     root.classList.remove('leaving');
     root.classList.add('arriving');
     requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('arriving')));
@@ -114,7 +127,22 @@ export class Router {
     sessionStorage.removeItem('arpjw:reloaded');
   }
 
-  private context(root: HTMLElement, url: URL, params: Record<string, string>): SceneContext {
+  view(url: URL, session: Session = readSession()): WorldView {
+    const tabs = this.d.tabs;
+    return {
+      state: this.d.store.get(),
+      now: now(),
+      session,
+      query: url.searchParams,
+      tabs: {
+        count: tabs.count(),
+        elsewhere: (p) => tabs.in(p).length,
+        eldestIn: (p) => tabs.isEldestIn(p),
+      },
+    };
+  }
+
+  private context(root: HTMLElement, url: URL, params: Record<string, string>, active: string[]): SceneContext {
     const cleanups = this.cleanups;
     let hidden = document.hidden;
     const vis = () => (hidden = document.hidden);
@@ -146,6 +174,9 @@ export class Router {
         raf = requestAnimationFrame(tick);
         cleanups.push(() => cancelAnimationFrame(raf));
       },
+      tabs: this.d.tabs,
+      session: readSession,
+      variant: (id) => active.includes(id),
       setTimer: (fn, ms, repeat = false) => {
         const id = repeat ? window.setInterval(fn, ms) : window.setTimeout(fn, ms);
         cleanups.push(() => (repeat ? clearInterval(id) : clearTimeout(id)));

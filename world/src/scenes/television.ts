@@ -1,6 +1,7 @@
 import type { SceneContext } from '../engine/types';
 import { h } from '../ui/dom';
-import { dialSequence, findChannel } from '../television/channels';
+import { dialSequence, feed, findChannel, setSplitPart } from '../television/channels';
+import { updateSession } from '../engine/session';
 import type { Channel } from '../television/channel';
 import { runProgram } from '../television/screen';
 import { now } from '../engine/time';
@@ -11,7 +12,22 @@ export function mount(ctx: SceneContext): void {
   const discovered = (id: string) => store.has(id);
   const requested = ctx.path === '/00' ? '00' : ctx.params.channel;
   let number = requested && /^\d{2}$/.test(requested) ? requested : store.get().lastChannel;
-  let channel: Channel = findChannel(number, now(), discovered);
+  const { tabs } = ctx;
+  // Loop stage 2: the screen holds a photograph of the room you came from.
+  const photograph = ctx.variant('tv.photograph')
+    ? feed('A Photograph', 'room-960', 'a photograph of the room, held up to the screen from the inside', () => {
+        updateSession((s) => (s.loop = 3));
+        return '/corridor?from=photograph';
+      })
+    : null;
+  // Channel 55 is split between two televisions in two tabs.
+  setSplitPart(() => {
+    const others = tabs.others().filter((p) => p.place === 'tv' && p.facts.channel === '55');
+    if (number !== '55' || others.length === 0) return 'all';
+    return tabs.isEldestIn('tv') ? 'even' : 'odd';
+  });
+  ctx.onCleanup(() => setSplitPart(() => 'all'));
+  let channel: Channel = photograph ?? findChannel(number, now(), discovered);
   let power = true;
   let analyser: AnalyserNode | null = null;
   let stopBed = () => {};
@@ -86,7 +102,8 @@ export function mount(ctx: SceneContext): void {
 
   function tune(next: string, announce = true) {
     number = next;
-    channel = findChannel(number, now(), discovered);
+    channel = photograph && !announce ? photograph : findChannel(number, now(), discovered);
+    tabs.setFact('channel', number);
     if (!power) setPower(true);
     tuning.classList.remove('on');
     void tuning.offsetWidth;
@@ -102,6 +119,8 @@ export function mount(ctx: SceneContext): void {
     if (isReal) store.update((s) => (s.lastChannel = number));
     if (number === '99' && channel.name === 'After Hours') ctx.discover('after-hours');
     if (number === '55') ctx.discover('ch55');
+    if (number === '55' && tabs.in('tv').some((p) => p.facts.channel === '55')) ctx.discover('split-55');
+    if (channel === photograph) return describe();
     history.replaceState(null, '', `/tv/${number}`);
     document.title = `channel ${number} · arpjw`;
     if (announce) live.textContent = `channel ${number}. ${channel.name}. ${channel.description}`;
@@ -120,6 +139,8 @@ export function mount(ctx: SceneContext): void {
     set.classList.toggle('off', !on);
     prog.paused(!on);
     sound.play('power');
+    tabs.setFact('tvOff', !on);
+    tabs.send('tv:power', { on });
     bed();
     if (!on) {
       const first = ctx.discover('tv-off');

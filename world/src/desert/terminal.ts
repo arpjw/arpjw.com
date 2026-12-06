@@ -32,6 +32,7 @@ const FILES: Record<string, string[]> = {
   'weather.log': ['every day: clear, still, bright.', 'except once. nobody wrote down which day.'],
   'life.c': ['/* a program that plays the game of life. */', '/* to watch it, type: run life */'],
   'mandel.c': ['/* the mandelbrot set, in characters. */', '/* type: run mandel */'],
+  'old.txt': ['there was another computer before this one.', 'it is still in here somewhere.', 'it answered to: win'],
 };
 
 export const COMMANDS = [
@@ -89,13 +90,16 @@ export function run(input: string, env: TerminalEnv): TerminalOutput {
         lines: [
           'DESERT COMPUTER',
           'memory: enough',
-          'storage: six files',
+          'storage: seven files',
           'network: none',
           `uptime: ${daysSinceFounding()} days`,
         ],
       };
     case 'archive':
       return { lines: ['opening the archive…'], go: '/archive' };
+    case 'win':
+    case 'c:':
+      return { lines: ['starting somewhere 98…'], go: '/c', discovery: 'terminal-win' };
     case 'fragments': {
       const r = rng(hash(String(Date.now())));
       const f = fragments[Math.floor(r() * fragments.length)];
