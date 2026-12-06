@@ -71,8 +71,8 @@ export class Router {
       mod = await place.load();
     } catch {
       // A missing chunk (e.g. after a deploy) — reload once to fetch fresh files.
-      if (!sessionStorage.getItem('arpjw:reloaded')) {
-        sessionStorage.setItem('arpjw:reloaded', '1');
+      if (!sessionGet('arpjw:reloaded')) {
+        sessionSet('arpjw:reloaded', '1');
         location.reload();
         return;
       }
@@ -124,7 +124,7 @@ export class Router {
       h1.focus({ preventScroll: true });
       window.scrollTo(0, 0);
     }
-    sessionStorage.removeItem('arpjw:reloaded');
+    sessionSet('arpjw:reloaded', null);
   }
 
   view(url: URL, session: Session = readSession()): WorldView {
@@ -186,3 +186,20 @@ export class Router {
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function sessionGet(k: string): string | null {
+  try {
+    return sessionStorage.getItem(k);
+  } catch {
+    return null;
+  }
+}
+
+function sessionSet(k: string, v: string | null): void {
+  try {
+    if (v === null) sessionStorage.removeItem(k);
+    else sessionStorage.setItem(k, v);
+  } catch {
+    /* storage unavailable */
+  }
+}

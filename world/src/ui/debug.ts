@@ -10,8 +10,14 @@ import { variants } from '../world/continuity';
  */
 export function mountDebug(d: { store: Store; tabs: Tabs; router: { current: string } }) {
   const q = new URLSearchParams(location.search);
-  if (q.has('debug')) sessionStorage.setItem('arpjw:debug', q.get('debug') === '0' ? '0' : '1');
-  if (sessionStorage.getItem('arpjw:debug') !== '1') return null;
+  let on = q.get('debug') === '1';
+  try {
+    if (q.has('debug')) sessionStorage.setItem('arpjw:debug', on ? '1' : '0');
+    on = sessionStorage.getItem('arpjw:debug') === '1';
+  } catch {
+    /* storage unavailable: only the query decides */
+  }
+  if (!on) return null;
   const body = h('pre', {});
   const panel = h(
     'details',

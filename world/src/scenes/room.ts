@@ -286,8 +286,14 @@ export function mount(ctx: SceneContext): void {
 
   // The room notices who comes back.
   const s = store.get();
-  if (!sessionStorage.getItem('arpjw:greeted')) {
+  let greeted = false;
+  try {
+    greeted = sessionStorage.getItem('arpjw:greeted') === '1';
     sessionStorage.setItem('arpjw:greeted', '1');
+  } catch {
+    greeted = true;
+  }
+  if (!greeted) {
     const away = (Date.now() - s.lastVisit) / 86_400_000;
     if (isAnniversary())
       ctx.whisper(`it has been ${Math.round(daysSinceFounding() / 365)} year. it is still on.`, 7000);

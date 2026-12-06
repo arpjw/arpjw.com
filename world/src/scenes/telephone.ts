@@ -103,8 +103,7 @@ export function mount(ctx: SceneContext): void {
     const lines = call ? transcriptFor(call, env) : wrongNumber[hash(dialled) % wrongNumber.length];
     if (call?.discovery) ctx.discover(call.discovery);
     if (call?.effect === 'ring-room' && env.others > 0) {
-      store.setFlag('ring:at', Date.now());
-      ctx.tabs.send('phone:ring', { from: ctx.tabs.id });
+      ctx.tabs.send('phone:ring', { from: ctx.tabs.id, at: Date.now() });
     }
     stopTone = sound.tone('ring');
     transcript.replaceChildren();
@@ -124,10 +123,13 @@ export function mount(ctx: SceneContext): void {
 
   hang.addEventListener('click', hangUp);
   const onKey = (e: KeyboardEvent) => {
-    if (!offHook) return;
+    if (!offHook || e.metaKey || e.ctrlKey || e.altKey) return;
     if (/^[0-9*#]$/.test(e.key)) press(e.key);
     else if (e.key === 'Enter') connect();
     else if (e.key === 'Escape') hangUp();
+    else return;
+    // The focused keypad button would otherwise press itself as well.
+    e.preventDefault();
   };
   document.addEventListener('keydown', onKey);
   ctx.onCleanup(() => {
@@ -146,9 +148,10 @@ export function mount(ctx: SceneContext): void {
   // Answering a call placed from another tab of this site.
   if (ctx.query.has('answer')) {
     history.replaceState(null, '', '/telephone');
-    const fresh = Date.now() - Number(store.flag('ring:at', 0)) < 90_000;
+    const at = Number(ctx.query.get('answer')) || 0;
+    const fresh = Date.now() - at < 90_000 && store.flag('ring:answered', 0) !== at;
     if (fresh) {
-      store.setFlag('ring:at', 0);
+      store.setFlag('ring:answered', at);
       lift();
       const lines = ['hello?', '…', 'oh. it’s you.', 'you called from the other room.', 'there is nothing to say. it was good to hear it ring.'];
       lines.forEach((l, i) => ctx.setTimer(() => transcript.append(h('p', { text: l })), (ctx.reducedMotion() ? 0 : 1200) * i + 400));
