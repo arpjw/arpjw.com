@@ -9,6 +9,7 @@ import {
   retractions,
   type Paper,
 } from '../content/papers';
+import { BETWEEN } from '../world/perplex';
 import { objects, type CatalogObject } from '../content/objects';
 import { NOTE_OF, PHRASE } from '../engine/music';
 import { endsWith } from '../engine/session';
@@ -172,6 +173,19 @@ function listPapers(main: HTMLElement) {
   );
 }
 
+/** Printed in the gap between two paragraphs, in ink the colour of the page. Select it to read it. */
+function between(ctx: SceneContext, text: string): HTMLElement {
+  const line = h('p', { class: 'between', text });
+  const onSelect = () => {
+    const sel = document.getSelection();
+    if (sel && !sel.isCollapsed && sel.containsNode(line, true) && sel.toString().includes(text.slice(0, 12)))
+      ctx.discover('between-the-lines');
+  };
+  document.addEventListener('selectionchange', onSelect);
+  ctx.onCleanup(() => document.removeEventListener('selectionchange', onSelect));
+  return line;
+}
+
 function showPaper(ctx: SceneContext, main: HTMLElement, p: Paper) {
   ctx.store.setFlag(`read:${p.slug === 'chair-problem' ? 'chair' : p.slug}`, true);
   const art = h(
@@ -189,8 +203,10 @@ function showPaper(ctx: SceneContext, main: HTMLElement, p: Paper) {
     ),
     h('p', { class: 'meta', text: `keywords: ${p.keywords.join(', ')}` }),
   );
-  for (const s of p.sections ?? [])
+  (p.sections ?? []).forEach((s, i) => {
     art.append(h('h2', { text: s.heading }), ...s.paragraphs.map((t) => h('p', { text: t })));
+    if (i === 0 && BETWEEN[p.slug]) art.append(between(ctx, BETWEEN[p.slug]));
+  });
   if (!p.sections)
     art.append(
       h('p', {

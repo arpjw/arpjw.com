@@ -215,3 +215,51 @@
   bottom: 1.4rem;
   font-size: 15px;
 }
+
+.cup {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.cup img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: brightness(0.8) sepia(0.25);
+}
+.night .cup img {
+  filter: brightness(0.6) sepia(0.3);
+}
+.cup.ring {
+  border-radius: 50%;
+  border: 2px solid rgba(92, 58, 30, 0.35);
+  box-shadow: inset 0 0 3px rgba(92, 58, 30, 0.25);
+}
+.second-door {
+  position: absolute;
+  display: block;
+  animation: door-in 3s ease-out;
+}
+.second-door[hidden] {
+  display: none;
+}
+.second-door img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.night .second-door img {
+  filter: brightness(0.4) saturate(0.6);
+}
+@keyframes door-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .second-door {
+    animation: none;
+  }
+}

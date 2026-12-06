@@ -235,3 +235,20 @@
     content: ' — arpjw.com' attr(href);
   }
 }
+
+.inst-paper .between {
+  color: transparent;
+  margin: -0.55em 0;
+  font-size: 0.9em;
+  line-height: 1.1;
+  font-style: italic;
+}
+.inst-paper .between::selection {
+  color: #7a2a1f;
+  background: rgba(122, 42, 31, 0.12);
+}
+@media print {
+  .inst-paper .between {
+    display: none;
+  }
+}

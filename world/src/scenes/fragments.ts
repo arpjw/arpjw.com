@@ -50,11 +50,13 @@ export function mount(ctx: SceneContext): void {
   for (const f of fragments) {
     const p = pos.get(f.id)!;
     const read = store.get().fragmentsRead.includes(f.id);
+    const notYou = store.flag('other:fragment', '') === f.id;
     const el = h(
       'button',
       {
         type: 'button',
-        class: `frag ${f.kind} ${read ? 'read' : ''}`,
+        class: `frag ${f.kind} ${read ? 'read' : ''} ${notYou ? 'not-you' : ''}`,
+        ...(notYou ? { title: 'read. not by you.' } : {}),
         style: `left:${p.x}px;top:${p.y}px`,
         'data-id': f.id,
       },

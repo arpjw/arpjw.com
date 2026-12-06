@@ -50,7 +50,9 @@ function appointment(ctx: SceneContext) {
       ...(days <= 0 ? [field, check, out] : []),
     );
   }
-  page.append(h('p', { class: 'links' }, h('a', { href: '/', text: 'until then' })));
+  const ics = h('a', { href: '/appointment.ics', download: 'appointment.ics', 'data-external': '', text: 'put it in your calendar' });
+  ics.addEventListener('click', () => ctx.discover('appointment-invite'));
+  page.append(h('p', { class: 'links' }, h('a', { href: '/', text: 'until then' }), ics));
   ctx.root.append(page);
 }
 

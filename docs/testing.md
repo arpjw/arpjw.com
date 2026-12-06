@@ -43,4 +43,6 @@ Phase I coverage plus `anomaly.spec.ts`:
 
 `tests/unit/errands.test.ts` covers the state transitions in `world/src/world/errands.ts`.
 
+`perplex.spec.ts` covers the six oddities after that: the cup's three phases (by backdating `cup:placed`), the other visitor on the third session (once only, marked at `/fragments`), the second door appearing only after a real narrowing and leading to an unbuilt page, a missing path built an hour later (with a 404 status both times), the selection-only line and its discovery, and the calendar file's date, location and `text/calendar` type. `tests/unit/perplex.test.ts` covers the rules in `world/src/world/perplex.ts`.
+
 Clocks are mocked with `?t=`. Reduced motion is emulated in the Phase II suite.
