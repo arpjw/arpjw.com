@@ -6,7 +6,7 @@ export function runProgram(
   ctx: SceneContext,
   canvasEl: HTMLCanvasElement,
   getChannel: () => Channel,
-  opts: { scale?: number; analyser?: () => AnalyserNode | null } = {},
+  opts: { scale?: number; analyser?: () => AnalyserNode | null; preview?: boolean } = {},
 ): { program: () => Program; restart: () => void; paused: (v: boolean) => void } {
   const c2d = canvasEl.getContext('2d')!;
   let program = getChannel().create();
@@ -21,7 +21,15 @@ export function runProgram(
       canvasEl.width = w;
       canvasEl.height = h;
     }
-    program.draw(c2d, { w, h, t, dt, still: ctx.reducedMotion(), analyser: opts.analyser?.() ?? null });
+    program.draw(c2d, {
+      w,
+      h,
+      t,
+      dt,
+      still: ctx.reducedMotion(),
+      preview: opts.preview,
+      analyser: opts.analyser?.() ?? null,
+    });
   });
   ctx.onCleanup(() => program.dispose?.());
   return {

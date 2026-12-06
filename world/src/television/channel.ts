@@ -8,6 +8,8 @@ export interface ChannelEnv {
   dt: number;
   /** reduced motion: draw slowly and avoid flashing */
   still: boolean;
+  /** drawn small in the room, not watched: programmes must not advance one-time events */
+  preview?: boolean;
   analyser?: AnalyserNode | null;
 }
 

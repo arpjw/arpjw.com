@@ -85,3 +85,25 @@ describe('errands', () => {
       expect(store.flag(k, 'none')).toBe('none');
   });
 });
+
+describe('channel 04 departure', () => {
+  it('is not used up by the small screen in the room', async () => {
+    localStorage.clear();
+    const { channels } = await import('../../world/src/television/channels');
+    const { bindPlatform } = await import('../../world/src/world/bench');
+    const store = new Store();
+    bindPlatform(store);
+    store.setFlag('ticket:punched', 1);
+    const noop = new Proxy({}, { get: () => () => undefined, set: () => true }) as CanvasRenderingContext2D;
+    const ch04 = channels.find((c) => c.number === '04')!;
+    const env = (t: number, preview: boolean) => ({ w: 64, h: 48, t, dt: 0.016, still: true, preview });
+    const small = ch04.create();
+    small.draw(noop, env(0, true));
+    small.draw(noop, env(500, true));
+    expect(store.flag('platform:gone', false)).toBe(false);
+    const watched = ch04.create();
+    watched.draw(noop, env(500, false));
+    watched.draw(noop, env(1000, false));
+    expect(store.flag('platform:gone', false)).toBe(true);
+  });
+});
