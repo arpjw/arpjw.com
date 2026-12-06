@@ -14,6 +14,7 @@ import {
   scheduleSlot,
 } from '../engine/time';
 import { src } from '../ui/stage';
+import { drawBench, platformView } from '../world/bench';
 
 /** Channel 00 — Dead Air. */
 const ch00: Channel = {
@@ -210,19 +211,48 @@ const ch04: Channel = {
   bed: 'rain',
   create(): Program {
     const img = loadImage(src('platform-960'));
+    const gone = loadImage(src('platform_gone-960'));
     const drops = Array.from({ length: 140 }, () => ({ x: Math.random(), y: Math.random(), s: 0.6 + Math.random() }));
+    // The paved platform, canopy and lamps, in image coordinates; the rails are left out.
+    const PLATFORM = [
+      [0, 0],
+      [0.45, 0],
+      [0.47, 0.55],
+      [0.52, 0.56],
+      [0.76, 1],
+      [0, 1],
+    ];
+    let began = -1;
+    let view = platformView(0, false);
     return {
       draw(ctx, env) {
+        if (began < 0) began = env.t;
+        view = platformView(env.t - began, env.still);
         const z = 1.08 + 0.04 * Math.sin(env.t * 0.03);
         ctx.fillStyle = '#0b0b09';
         ctx.fillRect(0, 0, env.w, env.h);
         if (img.complete && img.naturalWidth) {
           const w = env.w * z;
           const h = (w * img.naturalHeight) / img.naturalWidth;
-          ctx.drawImage(img, (env.w - w) / 2 - env.w * 0.02 * Math.sin(env.t * 0.02), (env.h - h) / 2, w, h);
+          const x = (env.w - w) / 2 - env.w * 0.02 * Math.sin(env.t * 0.02);
+          const y = (env.h - h) / 2;
+          if (view.phase !== 'here' && gone.complete && gone.naturalWidth) ctx.drawImage(gone, x, y, w, h);
+          if (view.phase !== 'gone') {
+            const dx = -view.away * w * 0.95;
+            ctx.save();
+            if (view.phase === 'leaving') {
+              ctx.beginPath();
+              PLATFORM.forEach(([px, py], i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, x + dx + px * w, y + py * h));
+              ctx.closePath();
+              ctx.clip();
+            }
+            ctx.drawImage(img, x + dx, y, w, h);
+            drawBench(ctx, x + dx + w * 0.17, y + h * 0.5, w * 0.13, 0.62);
+            ctx.restore();
+          }
         }
         const flick = env.still ? 1 : 0.92 + 0.08 * Math.sin(env.t * 31) * Math.sin(env.t * 7);
-        ctx.fillStyle = `rgba(255,170,90,${0.06 * flick})`;
+        ctx.fillStyle = `rgba(255,170,90,${0.06 * flick * (1 - view.away * 0.7)})`;
         ctx.fillRect(0, 0, env.w, env.h);
         if (!env.still) {
           ctx.strokeStyle = 'rgba(220,220,210,0.25)';
@@ -241,7 +271,12 @@ const ch04: Channel = {
           ctx.stroke();
         }
       },
-      caption: () => null,
+      caption: () =>
+        view.phase === 'leaving'
+          ? 'the platform is leaving. it is taking the bench and the lamps.'
+          : view.phase === 'gone'
+            ? 'the platform has gone. the rain has stayed.'
+            : null,
     };
   },
 };
@@ -385,7 +420,14 @@ const ch99: Channel = {
 let splitPart: () => 'all' | 'even' | 'odd' = () => 'all';
 export const setSplitPart = (fn: typeof splitPart) => (splitPart = fn);
 
-export const SPLIT_MESSAGE = ['if you can read this', 'in both rooms', 'then they are', 'the same room', '', 'dial 2046'];
+export const SPLIT_MESSAGE = [
+  'if you can read this',
+  'in both rooms',
+  'then they are',
+  'the same room',
+  '',
+  'dial 2046',
+];
 
 /** Keeps every other word (by global word index) and leaves gaps for the rest. */
 export function splitLines(lines: string[], part: 'all' | 'even' | 'odd'): string[] {

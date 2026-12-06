@@ -3,6 +3,7 @@ import { h } from '../ui/dom';
 import { artifacts, type Artifact } from '../content/archive';
 import { exits } from '../ui/stage';
 import { isAnniversary } from '../engine/time';
+import { TAPE_B, canPunch, tapeAt } from '../world/errands';
 import './archive.css';
 
 export function mount(ctx: SceneContext): void {
@@ -10,7 +11,15 @@ export function mount(ctx: SceneContext): void {
   const inspect = h('div', { class: 'inspect', role: 'dialog', 'aria-modal': 'true', hidden: true });
   ctx.root.append(h('div', { class: 'archive' }, desk), inspect);
 
-  const items = artifacts.filter((a) => !a.requires || ctx.store.has(a.requires));
+  const { store } = ctx;
+  // A cassette carried away comes back to the desk with you.
+  if (tapeAt(store) === 'carried') {
+    store.setFlag('tape:at', 'desk');
+    ctx.whisper('you put the cassette back on the desk.');
+  }
+  const items = artifacts.filter(
+    (a) => (!a.requires || store.has(a.requires)) && !(a.id === 'a-tape' && tapeAt(store) !== 'desk'),
+  );
   // Object 041 is exclusive: it is either here or on the wall of the room.
   const onWall = String(ctx.store.flag('object:041', '')) === 'room';
   items.push(
@@ -23,7 +32,11 @@ export function mount(ctx: SceneContext): void {
           y: 64,
           rotate: 5,
           front: '041',
-          back: ['041 — photograph of a white room.', 'out on loan to the room.', 'please return when finished looking.'],
+          back: [
+            '041 — photograph of a white room.',
+            'out on loan to the room.',
+            'please return when finished looking.',
+          ],
           leadsTo: '/',
         }
       : {
@@ -74,18 +87,28 @@ export function mount(ctx: SceneContext): void {
     ctx.sound.play('paper');
     ctx.discover(`artifact-${a.id}`);
     const card = h('div', { class: `inspect-card ${a.kind}` });
-    const backLines = a.back ?? [];
+    const punched = () => a.id === 'a-ticket' && !!store.flag('ticket:punched', 0);
+    const backLines = [...(a.back ?? []), ...(punched() ? ['punched.'] : [])];
     const front = a.image
       ? h('img', { src: a.image.startsWith('/') ? a.image : `/assets/scenes/${a.image}.webp`, alt: a.label })
       : h('p', { class: 'front', text: a.front });
     const back = h('div', { class: 'back' }, ...backLines.map((l) => h('p', { text: l })));
     card.append(front, back);
     const turn = h('button', { type: 'button', class: 'linkish', text: 'turn it over' });
+    card.classList.toggle('punched', punched());
     turn.addEventListener('click', () => {
       card.classList.toggle('turned');
       ctx.sound.play('paper');
+      if (a.id === 'a-ticket' && card.classList.contains('turned') && canPunch(store)) {
+        store.setFlag('ticket:punched', Date.now());
+        card.classList.add('punched');
+        back.append(h('p', { text: 'punched.' }));
+        ctx.sound.play('click');
+        ctx.discover('ticket-punched');
+      }
     });
     const actions = h('div', { class: 'inspect-actions' }, turn);
+    if (a.id === 'a-tape') tapeActions(card, actions);
     if (a.leadsTo) actions.append(h('a', { href: a.leadsTo, text: a.kind === 'photo' ? 'go there' : 'follow it' }));
     const close = h('button', { type: 'button', class: 'linkish', text: 'put it back' });
     close.addEventListener('click', shut);
@@ -96,7 +119,41 @@ export function mount(ctx: SceneContext): void {
     if (a.id === 'a001') card.classList.add('turned');
     turn.focus();
   }
+  let stopTape = () => {};
+  ctx.onCleanup(() => stopTape());
+  function tapeActions(card: HTMLElement, actions: HTMLElement) {
+    const heard = h('div', { class: 'tape-heard', 'aria-live': 'polite' });
+    (card.querySelector('.back') ?? card).append(heard);
+    const take = h('button', { type: 'button', class: 'linkish', text: 'take it with you' });
+    take.addEventListener('click', () => {
+      store.setFlag('tape:at', 'carried');
+      ctx.sound.play('paper');
+      desk.querySelector('.artifact.cassette')?.remove();
+      shut();
+      ctx.whisper('you put the cassette in your pocket.');
+    });
+    actions.append(take);
+    if (!store.flag('tape:recorded', false)) return;
+    const play = h('button', { type: 'button', class: 'linkish', text: 'play side b' });
+    play.addEventListener('click', () => {
+      stopTape();
+      heard.replaceChildren();
+      card.classList.add('turned');
+      stopTape = ctx.sound.recording('side-b');
+      TAPE_B.forEach((l, i) =>
+        ctx.setTimer(() => {
+          heard.append(h('p', { text: l.text }));
+          if (i === TAPE_B.length - 1) {
+            store.setFlag('tape:heard', true);
+            ctx.discover('tape-side-b');
+          }
+        }, l.at * 1000),
+      );
+    });
+    actions.prepend(play);
+  }
   function shut() {
+    stopTape();
     inspect.hidden = true;
     returnFocus?.focus();
   }

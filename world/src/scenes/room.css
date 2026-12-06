@@ -114,7 +114,10 @@
   left: 63%;
   top: 59.5%;
   padding: 0 0.4em;
-  font: 9px/1.6 ui-monospace, Menlo, monospace;
+  font:
+    9px/1.6 ui-monospace,
+    Menlo,
+    monospace;
   background: #e9e4d4;
   color: var(--ink);
   transform: rotate(-4deg);
@@ -149,4 +152,66 @@
 
 .dusked .stage-img {
   filter: brightness(0.42) saturate(0.55) contrast(1.08);
+}
+
+.seated {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  background: #10110f;
+}
+.seated-frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100vw, 150vh);
+  aspect-ratio: 3 / 2;
+  transform: translate(-50%, -62%) scale(1.06);
+  opacity: 0.4;
+  transition:
+    transform 1.6s var(--ease),
+    opacity 1s var(--ease);
+}
+.seated.down .seated-frame {
+  transform: translate(-50%, -50%);
+  opacity: 1;
+}
+.reduce-motion .seated-frame {
+  transition: none;
+}
+.seated-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.seated .pencil {
+  position: absolute;
+  left: 46.5%;
+  top: 57.2%;
+  font:
+    italic 1.25vmax/1 Georgia,
+    serif;
+  letter-spacing: 0.08em;
+  color: rgba(60, 58, 52, 0.72);
+  transform: rotate(-2.5deg);
+  user-select: text;
+}
+.seated-caption,
+.seated-exits {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+}
+.seated-caption {
+  bottom: 6.4rem;
+  font-style: italic;
+  color: var(--ink);
+}
+.seated-exits {
+  bottom: 1.4rem;
+  font-size: 15px;
 }

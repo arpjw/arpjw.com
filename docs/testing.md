@@ -32,4 +32,15 @@ Phase I coverage plus `anomaly.spec.ts`:
 - desert computer starts the old computer, whose browser shows the home page
 - the site works with `localStorage` and `sessionStorage` throwing
 
+`errands.spec.ts` covers the five later additions from their normal entry points:
+
+- cassette taken to the booth, left, recorded by leaving, retrieved, side B played (three knocks), knocks under the water on return; side A still leads to channel 01
+- ticket punches only after channel 04, stays punched after reload; channel 04 then departs and the bench passes the window
+- carbon copy uncovered by keyboard (persisting after reload) and by pointer rubbing
+- sitting once, the number under the sill, recovery at the window, dialling 746, the chair still moving the television
+- print media for the room, the booth and The Chair Problem (paper text, dents, PDF link), plus a Save-as-PDF render with background graphics off
+- forget clears the new state
+
+`tests/unit/errands.test.ts` covers the state transitions in `world/src/world/errands.ts`.
+
 Clocks are mocked with `?t=`. Reduced motion is emulated in the Phase II suite.

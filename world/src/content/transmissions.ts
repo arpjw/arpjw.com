@@ -104,7 +104,11 @@ export const calls: Call[] = [
     match: /^0?0?1$/,
     transcript: (e) =>
       e.others > 0
-        ? ['(it rings.)', '(somewhere close, in another room, a telephone is ringing.)', '(you could go and answer it.)']
+        ? [
+            '(it rings.)',
+            '(somewhere close, in another room, a telephone is ringing.)',
+            '(you could go and answer it.)',
+          ]
         : ['you have reached room 001.', 'nobody is in the room.', 'the television is on anyway.'],
     leadsTo: '/',
     discovery: 'call-room',
@@ -150,7 +154,11 @@ export const calls: Call[] = [
       const y = e.now.getFullYear();
       if (y < 2026) return ['it is not that year yet.', 'please call back.'];
       if (y === 2026) return ['it is this year.', 'it is still going on.', 'you are in it.'];
-      return [`that was ${y - 2026} year${y - 2026 === 1 ? '' : 's'} ago.`, 'the number still works.', 'nobody is sure why.'];
+      return [
+        `that was ${y - 2026} year${y - 2026 === 1 ? '' : 's'} ago.`,
+        'the number still works.',
+        'nobody is sure why.',
+      ];
     },
     discovery: 'call-2026',
   },
@@ -162,7 +170,12 @@ export const calls: Call[] = [
   },
   {
     match: /^(1205|120526|12052026)$/,
-    transcript: ['hello?', 'oh — it’s today.', 'nothing particular happened on this day.', 'that is why it was chosen.'],
+    transcript: [
+      'hello?',
+      'oh — it’s today.',
+      'nothing particular happened on this day.',
+      'that is why it was chosen.',
+    ],
     discovery: 'call-founding',
   },
   {
@@ -185,7 +198,9 @@ export const calls: Call[] = [
     match: /^18$/,
     transcript: (e) => [
       'the staircase.',
-      e.stairs > 0 ? `you have climbed ${e.stairs} step${e.stairs === 1 ? '' : 's'} so far.` : 'you have not climbed it yet.',
+      e.stairs > 0
+        ? `you have climbed ${e.stairs} step${e.stairs === 1 ? '' : 's'} so far.`
+        : 'you have not climbed it yet.',
       'it is still the eighteenth step.',
     ],
     leadsTo: '/staircase',
@@ -212,6 +227,12 @@ export const calls: Call[] = [
     ],
     leadsTo: '/institute/objects#052',
     discovery: 'call-52',
+  },
+  {
+    // Pencilled under the windowsill, legible only from the chair.
+    match: /^746$/,
+    transcript: ['Could you stand up? We’re trying to photograph the room.'],
+    discovery: 'call-746',
   },
 ];
 

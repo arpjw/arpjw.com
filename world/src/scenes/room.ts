@@ -1,10 +1,11 @@
 import type { SceneContext } from '../engine/types';
-import { stage, type Stage } from '../ui/stage';
+import { src, stage, type Stage } from '../ui/stage';
 import { h } from '../ui/dom';
 import { feed, findChannel } from '../television/channels';
 import { updateSession } from '../engine/session';
 import { runProgram } from '../television/screen';
 import { daysSinceFounding, isAnniversary, isNight, now } from '../engine/time';
+import { printReverse } from '../ui/print';
 import './room.css';
 
 const SCREEN = { normal: [52.1, 39.4, 14.6, 15.2], moved: [25.5, 62, 13, 14] } as const;
@@ -49,15 +50,26 @@ export function mount(ctx: SceneContext): void {
   ctx.sound.bed('room', 'room');
   ctx.onCleanup(() => ctx.sound.bed('room', 'room')());
 
-  const st: Stage = stage(ctx, { image: imageFor(), alt: alt(), focus: 0.55, className: night ? `night${imageFor() !== 'room_night' ? ' dusked' : ''}` : '' });
+  const st: Stage = stage(ctx, {
+    image: imageFor(),
+    alt: alt(),
+    focus: 0.55,
+    className: night ? `night${imageFor() !== 'room_night' ? ' dusked' : ''}` : '',
+  });
   ctx.root.classList.toggle('night', night);
 
   // The picture on the television is whatever was last watched.
   const screen = h('canvas', { class: 'room-screen', 'aria-hidden': 'true' });
   st.layer.append(screen);
-  const corridorFeed = feed('The Corridor', 'corridor-960', 'the corridor, on television, from where you were just standing');
+  const corridorFeed = feed(
+    'The Corridor',
+    'corridor-960',
+    'the corridor, on television, from where you were just standing',
+  );
   const channel = () =>
-    ctx.variant('room.corridor-on-tv') ? corridorFeed : findChannel(store.get().lastChannel, now(), (id) => store.has(id));
+    ctx.variant('room.corridor-on-tv')
+      ? corridorFeed
+      : findChannel(store.get().lastChannel, now(), (id) => store.has(id));
   const prog = runProgram(ctx, screen, channel, { scale: 0.5 });
 
   const tv = st.addHotspot({
@@ -145,12 +157,17 @@ export function mount(ctx: SceneContext): void {
     tv.setAttribute('aria-label', `the television, showing channel ${store.get().lastChannel}`);
     chair.setAttribute(
       'aria-label',
-      gone ? 'the empty chair. the television is in the other room' : m ? 'the empty chair' : 'the chair under the television',
+      gone
+        ? 'the empty chair. the television is in the other room'
+        : m
+          ? 'the empty chair'
+          : 'the chair under the television',
     );
     const next = imageFor();
     if (next !== lastImage) st.setImage(next, alt());
     lastImage = next;
     line.textContent = gone ? 'it is in the other room.' : sentence;
+    sit.hidden = !seatable();
   }
 
   // Another tab gives the television away when asked; a television switched
@@ -171,7 +188,9 @@ export function mount(ctx: SceneContext): void {
     }),
   );
   ctx.onCleanup(
-    tabs.on('tv:power', (d) => ctx.whisper(d.on ? 'somewhere, it came back on.' : 'it went dark. someone turned it off in the other room.')),
+    tabs.on('tv:power', (d) =>
+      ctx.whisper(d.on ? 'somewhere, it came back on.' : 'it went dark. someone turned it off in the other room.'),
+    ),
   );
   ctx.onCleanup(tabs.on('window:look', () => ctx.whisper('someone is looking in through the window.')));
   ctx.onCleanup(
@@ -210,12 +229,23 @@ export function mount(ctx: SceneContext): void {
   }
   const portrait = h(
     'a',
-    { class: 'portrait', href: '/frame', 'aria-label': 'a small framed photograph of this room, on the wall of this room' },
+    {
+      class: 'portrait',
+      href: '/frame',
+      'aria-label': 'a small framed photograph of this room, on the wall of this room',
+    },
     h('img', { src: '/assets/scenes/room-960.webp', alt: '', draggable: 'false' }),
   );
   if (ctx.variant('room.self-portrait')) st.layer.append(portrait);
   if (ctx.variant('room.label'))
-    st.layer.append(h('span', { class: 'object-label', role: 'note', 'aria-label': 'a catalogue label on the chair: 001', text: '001' }));
+    st.layer.append(
+      h('span', {
+        class: 'object-label',
+        role: 'note',
+        'aria-label': 'a catalogue label on the chair: 001',
+        text: '001',
+      }),
+    );
   if (ctx.variant('room.clock')) {
     const spots = [
       [33, 10],
@@ -282,6 +312,57 @@ export function mount(ctx: SceneContext): void {
     h('span', { class: 'selection-only', text: ' except the chair. ask the institute (dial 411).' }),
   );
   ctx.root.append(mark, exits, line, foot);
+  printReverse(
+    ctx,
+    'room',
+    h('img', {
+      src: src('wallpaper_back'),
+      alt: 'The back of the wallpaper: dried paste, a seam, a lighter rectangle where something was.',
+    }),
+    h('p', { text: 'room 001, from behind the wallpaper.' }),
+  );
+  // Object 001, sat in. Only once the television is off it, and only once per save.
+  const sit = h('button', { type: 'button', class: 'linkish', text: 'sit down' });
+  exits.insertBefore(sit, exits.lastChild);
+  const seatable = () => moved() && !elsewhere() && !store.flag('chair:sat', false);
+  sit.addEventListener('click', () => {
+    if (!seatable()) return;
+    store.setFlag('chair:sat', true);
+    ctx.discover('sat-in-the-chair');
+    ctx.sound.play('thunk');
+    const stand = h('button', { type: 'button', class: 'linkish', text: 'stand up' });
+    const view = h(
+      'div',
+      { class: 'seated', role: 'group', 'aria-label': 'sitting in the chair' },
+      h(
+        'div',
+        { class: 'seated-frame' },
+        h('img', {
+          src: src('room_seated-960'),
+          srcset: `${src('room_seated-960')} 960w, ${src('room_seated')} 1800w`,
+          alt: 'The room from the chair, at sitting height, facing the window. From down here you can see the underside of the windowsill, and the plaster beneath it.',
+        }),
+        h('span', {
+          class: 'pencil',
+          role: 'note',
+          'aria-label': 'pencilled on the wall under the windowsill: 7 4 6',
+          text: '746',
+        }),
+      ),
+      h('p', { class: 'seated-caption', text: 'from down here you can see under the windowsill.' }),
+      h('nav', { class: 'seated-exits', 'aria-label': 'ways out' }, stand),
+    );
+    stand.addEventListener('click', () => {
+      view.remove();
+      ctx.sound.play('step');
+      layout();
+      exits.querySelector<HTMLElement>('a')?.focus();
+    });
+    ctx.root.append(view);
+    requestAnimationFrame(() => view.classList.add('down'));
+    stand.focus();
+    layout();
+  });
   layout();
 
   // The room notices who comes back.

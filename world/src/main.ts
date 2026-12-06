@@ -1,5 +1,6 @@
 import './styles/base.css';
 import { Store } from './engine/state';
+import { bindPlatform } from './world/bench';
 import { Sound } from './engine/audio';
 import { Router } from './engine/router';
 import { Tabs } from './engine/tabs';
@@ -10,6 +11,7 @@ import { setClockOverride } from './engine/time';
 import { mountControls } from './ui/controls';
 
 const store = new Store();
+bindPlatform(store);
 const sound = new Sound();
 const root = document.getElementById('world')!;
 const whisperEl = document.getElementById('whisper')!;
@@ -89,7 +91,10 @@ tabs.on('phone:ring', (d) => {
   if (router.current === 'telephone') return;
   ringing.replaceChildren(
     document.createTextNode('a telephone is ringing in another room. '),
-    Object.assign(document.createElement('a'), { href: `/telephone?answer=${Number(d.at) || 0}`, textContent: 'answer it' }),
+    Object.assign(document.createElement('a'), {
+      href: `/telephone?answer=${Number(d.at) || 0}`,
+      textContent: 'answer it',
+    }),
   );
   ringing.hidden = false;
   stopRing();

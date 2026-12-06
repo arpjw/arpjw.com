@@ -1,9 +1,11 @@
 import type { SceneContext } from '../engine/types';
 import { h } from '../ui/dom';
-import { caption, exits, stage } from '../ui/stage';
+import { caption, exits, src, stage } from '../ui/stage';
 import { calls, transcriptFor, wrongNumber } from '../content/transmissions';
 import { now } from '../engine/time';
 import { hash } from '../engine/time';
+import { leaveBooth, tapeAt } from '../world/errands';
+import { printReverse } from '../ui/print';
 import './telephone.css';
 
 export function mount(ctx: SceneContext): void {
@@ -153,15 +155,75 @@ export function mount(ctx: SceneContext): void {
     if (fresh) {
       store.setFlag('ring:answered', at);
       lift();
-      const lines = ['hello?', '…', 'oh. it’s you.', 'you called from the other room.', 'there is nothing to say. it was good to hear it ring.'];
-      lines.forEach((l, i) => ctx.setTimer(() => transcript.append(h('p', { text: l })), (ctx.reducedMotion() ? 0 : 1200) * i + 400));
+      const lines = [
+        'hello?',
+        '…',
+        'oh. it’s you.',
+        'you called from the other room.',
+        'there is nothing to say. it was good to hear it ring.',
+      ];
+      lines.forEach((l, i) =>
+        ctx.setTimer(() => transcript.append(h('p', { text: l })), (ctx.reducedMotion() ? 0 : 1200) * i + 400),
+      );
       ctx.discover('called-yourself');
     } else {
       ctx.setTimer(() => ctx.whisper('it has stopped ringing.'), 400);
     }
   }
-  exits(ctx, [
+  // The cassette. Side B records the booth while nobody is in it.
+  const walkAway = () => leaveBooth(store);
+  window.addEventListener('pagehide', walkAway);
+  ctx.onCleanup(() => {
+    window.removeEventListener('pagehide', walkAway);
+    walkAway();
+  });
+  const tapeBtn = h('button', { type: 'button', class: 'linkish' });
+  const tapeLine = () => {
+    const at = tapeAt(store);
+    tapeBtn.hidden = at === 'desk';
+    tapeBtn.textContent = at === 'carried' ? 'leave the cassette' : 'take the cassette';
+  };
+  tapeBtn.addEventListener('click', () => {
+    if (tapeAt(store) === 'carried') {
+      store.setFlag('tape:at', 'booth');
+      store.setFlag('tape:recorded', false);
+      line.textContent = 'you leave the cassette on the little shelf under the receiver.';
+    } else {
+      store.setFlag('tape:at', 'carried');
+      line.textContent = store.flag('tape:recorded', false)
+        ? 'the cassette is where you left it. it has been rewound.'
+        : 'you take the cassette back.';
+    }
+    sound.play('click');
+    tapeLine();
+  });
+  if (tapeAt(store) === 'booth') line.textContent = 'there is a cassette on the shelf under the receiver.';
+  // After the tape has been heard, the knocks are here too, from below.
+  if (store.flag('tape:heard', false)) {
+    ctx.setTimer(
+      () => {
+        const stop = sound.recording('under-water');
+        ctx.onCleanup(stop);
+        line.textContent = 'three knocks. from underneath the water.';
+        ctx.announce('three knocks, from underneath the water.');
+        ctx.discover('knocks-under-water');
+      },
+      ctx.reducedMotion() ? 1500 : 4000,
+    );
+  }
+  printReverse(
+    ctx,
+    'telephone',
+    h('img', {
+      src: src('water_underside'),
+      alt: 'The underside of the water, seen from below: the base of the telephone booth, held down by four bolts.',
+    }),
+    h('p', { text: 'the underside of the water. four bolts hold the booth down.' }),
+  );
+  const nav = exits(ctx, [
     { label: 'pick up', onClick: lift },
     { label: 'swim back', to: '/' },
   ]);
+  nav.insertBefore(tapeBtn, nav.lastChild);
+  tapeLine();
 }

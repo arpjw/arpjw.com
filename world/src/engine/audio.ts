@@ -93,8 +93,7 @@ export class Sound {
 
   /** One layer of the piece, in time with every other tab. Returns a stop function. */
   layer(id: string, kind: LayerId): () => void {
-    const make = (): Bed | null =>
-      this.ctx && this.master ? { stop: playLayer(kind, this.ctx, this.master) } : null;
+    const make = (): Bed | null => (this.ctx && this.master ? { stop: playLayer(kind, this.ctx, this.master) } : null);
     return this.bedWith(`layer:${id}`, make);
   }
 
@@ -109,6 +108,12 @@ export class Sound {
       this.beds.get(id)?.stop();
       this.beds.delete(id);
     };
+  }
+
+  /** Side B of the cassette, or the same knocks heard from under the water. */
+  recording(kind: 'side-b' | 'under-water'): () => void {
+    if (!this.on || !this.ctx || !this.master) return () => undefined;
+    return playRecording(kind, this.ctx, this.master);
   }
 
   analyser(): AnalyserNode | null {
@@ -373,5 +378,111 @@ function playTone(kind: 'dial' | 'ring' | 'busy', ctx: AudioContext, out: AudioN
       oscs.forEach((o) => o.stop());
       g.disconnect();
     }, 300);
+  };
+}
+
+/** A few seconds of tape: water, a receiver settling, three knocks. All synthesised. */
+function playRecording(kind: 'side-b' | 'under-water', ctx: AudioContext, out: AudioNode): () => void {
+  const t0 = ctx.currentTime + 0.05;
+  const under = kind === 'under-water';
+  const bus = ctx.createGain();
+  bus.gain.value = 1;
+  const muffle = ctx.createBiquadFilter();
+  muffle.type = 'lowpass';
+  muffle.frequency.value = under ? 380 : 5200;
+  bus.connect(muffle);
+  muffle.connect(out);
+  const sources: AudioScheduledSourceNode[] = [];
+  const water = (start: number, dur: number, level: number) => {
+    const n = ctx.createBufferSource();
+    n.buffer = noiseBuffer(ctx, dur + 0.2, true);
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.value = 520;
+    f.Q.value = 0.6;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, start);
+    g.gain.linearRampToValueAtTime(level, start + 0.8);
+    g.gain.setValueAtTime(level, start + dur - 1);
+    g.gain.linearRampToValueAtTime(0, start + dur);
+    const lap = ctx.createOscillator();
+    lap.frequency.value = 0.35;
+    const lg = ctx.createGain();
+    lg.gain.value = level * 0.6;
+    lap.connect(lg);
+    lg.connect(g.gain);
+    n.connect(f);
+    f.connect(g);
+    g.connect(bus);
+    n.start(start);
+    n.stop(start + dur);
+    lap.start(start);
+    lap.stop(start + dur);
+    sources.push(n, lap);
+  };
+  const knock = (at: number, level: number) => {
+    const o = ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(under ? 70 : 150, at);
+    o.frequency.exponentialRampToValueAtTime(under ? 40 : 70, at + 0.18);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(level, at + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + (under ? 0.5 : 0.22));
+    o.connect(g);
+    g.connect(bus);
+    o.start(at);
+    o.stop(at + 0.6);
+    const n = ctx.createBufferSource();
+    n.buffer = noiseBuffer(ctx, 0.08);
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = under ? 200 : 900;
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(level * 0.6, at);
+    ng.gain.exponentialRampToValueAtTime(0.0001, at + 0.07);
+    n.connect(f);
+    f.connect(ng);
+    ng.connect(bus);
+    n.start(at);
+    n.stop(at + 0.08);
+    sources.push(o, n);
+  };
+  if (under) {
+    // Only the knocks, slow and heavy, from somewhere below.
+    [0, 1.2, 2.4].forEach((d) => knock(t0 + d, 0.9));
+  } else {
+    water(t0, 13, 0.35);
+    // The receiver settling: a small plastic clatter and a click.
+    [4.2, 4.32, 4.41].forEach((d, i) => {
+      const n = ctx.createBufferSource();
+      n.buffer = noiseBuffer(ctx, 0.06);
+      const f = ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.value = 1400 - i * 300;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.4 - i * 0.1, t0 + d);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.05);
+      n.connect(f);
+      f.connect(g);
+      g.connect(bus);
+      n.start(t0 + d);
+      n.stop(t0 + d + 0.06);
+      sources.push(n);
+    });
+    [7.4, 8.6, 9.8].forEach((d) => knock(t0 + d, 0.55));
+  }
+  return () => {
+    bus.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+    setTimeout(() => {
+      sources.forEach((s) => {
+        try {
+          s.stop();
+        } catch {
+          /* done */
+        }
+      });
+      muffle.disconnect();
+    }, 400);
   };
 }

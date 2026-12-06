@@ -12,6 +12,8 @@ import {
 import { objects, type CatalogObject } from '../content/objects';
 import { NOTE_OF, PHRASE } from '../engine/music';
 import { endsWith } from '../engine/session';
+import { carbonPad } from './carbon';
+import { cupDents, printAsItself } from '../ui/print';
 import './institute.css';
 
 const NOTE_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
@@ -41,7 +43,12 @@ export function mount(ctx: SceneContext): void {
         'header',
         { class: 'inst-head' },
         h('a', { href: '/institute', class: 'inst-seal', 'aria-hidden': 'true', tabindex: '-1' }, seal()),
-        h('div', {}, h('p', { class: 'inst-name', text: INSTITUTE }), h('p', { class: 'inst-motto', text: 'est. somewhere, not long ago' })),
+        h(
+          'div',
+          {},
+          h('p', { class: 'inst-name', text: INSTITUTE }),
+          h('p', { class: 'inst-motto', text: 'est. somewhere, not long ago' }),
+        ),
       ),
       nav,
       main,
@@ -49,7 +56,12 @@ export function mount(ctx: SceneContext): void {
         'footer',
         { class: 'inst-foot' },
         h('p', { text: FICTION_NOTICE }),
-        h('p', {}, h('a', { href: '/', text: 'leave the institute' }), ' · no address · no submissions · no affiliation'),
+        h(
+          'p',
+          {},
+          h('a', { href: '/', text: 'leave the institute' }),
+          ' · no address · no submissions · no affiliation',
+        ),
       ),
     ),
   );
@@ -60,7 +72,7 @@ export function mount(ctx: SceneContext): void {
     return paper ? showPaper(ctx, main, paper) : listPapers(main);
   }
   if (path === '/institute/objects') return listObjects(ctx, main);
-  if (path === '/institute/correspondence') return showLetters(main);
+  if (path === '/institute/correspondence') return showLetters(ctx, main);
   about(main);
 }
 
@@ -87,25 +99,26 @@ function seal(): SVGSVGElement {
 function about(main: HTMLElement) {
   main.append(
     h('h1', { text: 'About the Institute' }),
-    h(
-      'p',
-      {
-        text: 'The Institute studies Somewhere Else: the room, the places near it, and the objects that turn up in more than one of them. It has three members, one of whom has asked not to be counted. It publishes working papers, keeps a registry of objects, and corresponds with itself.',
-      },
-    ),
-    h(
-      'p',
-      {
-        text: 'The Institute does not explain Somewhere Else. It describes it carefully, disagrees about it in writing, and occasionally retracts.',
-      },
-    ),
+    h('p', {
+      text: 'The Institute studies Somewhere Else: the room, the places near it, and the objects that turn up in more than one of them. It has three members, one of whom has asked not to be counted. It publishes working papers, keeps a registry of objects, and corresponds with itself.',
+    }),
+    h('p', {
+      text: 'The Institute does not explain Somewhere Else. It describes it carefully, disagrees about it in writing, and occasionally retracts.',
+    }),
     h('h2', { text: 'Recent working papers' }),
     h(
       'ul',
       { class: 'inst-list' },
       ...papers
         .filter((p) => p.sections)
-        .map((p) => h('li', {}, h('a', { href: `/institute/papers/${p.slug}`, text: p.title }), h('span', { class: 'meta', text: ` — ${p.status}` }))),
+        .map((p) =>
+          h(
+            'li',
+            {},
+            h('a', { href: `/institute/papers/${p.slug}`, text: p.title }),
+            h('span', { class: 'meta', text: ` — ${p.status}` }),
+          ),
+        ),
     ),
     h('h2', { text: 'Classifications' }),
     h(
@@ -119,14 +132,26 @@ function about(main: HTMLElement) {
       { class: 'inst-list' },
       ...retractions.map((r) => h('li', {}, h('strong', { text: r.paper }), ` — ${r.reason}`)),
     ),
-    h('figure', { class: 'inst-photo' }, h('img', { src: '/assets/scenes/institute_desk-960.webp', alt: 'The Institute’s desk, from above: folders, typed pages with unreadable lines, numbered paper tags, a loupe, a grey stone, a white cup, a brass key, an index card, a coiled black cord.', loading: 'lazy' }), h('figcaption', { text: 'The desk of the Recorder, photographed by the Second Observer, who was asked not to.' })),
+    h(
+      'figure',
+      { class: 'inst-photo' },
+      h('img', {
+        src: '/assets/scenes/institute_desk-960.webp',
+        alt: 'The Institute’s desk, from above: folders, typed pages with unreadable lines, numbered paper tags, a loupe, a grey stone, a white cup, a brass key, an index card, a coiled black cord.',
+        loading: 'lazy',
+      }),
+      h('figcaption', { text: 'The desk of the Recorder, photographed by the Second Observer, who was asked not to.' }),
+    ),
   );
 }
 
 function listPapers(main: HTMLElement) {
   main.append(
     h('h1', { text: 'Working papers' }),
-    h('p', { class: 'meta', text: 'All papers are works of fiction. Status is given as the Institute understands it.' }),
+    h('p', {
+      class: 'meta',
+      text: 'All papers are works of fiction. Status is given as the Institute understands it.',
+    }),
     h(
       'ol',
       { class: 'inst-papers' },
@@ -135,7 +160,11 @@ function listPapers(main: HTMLElement) {
           'li',
           {},
           h('p', { class: 'meta', text: `${p.number} · ${p.received} · ${p.status}` }),
-          h('a', { href: `/institute/papers/${p.slug}`, class: p.status === 'retracted' ? 'struck' : '', text: p.title }),
+          h('a', {
+            href: `/institute/papers/${p.slug}`,
+            class: p.status === 'retracted' ? 'struck' : '',
+            text: p.title,
+          }),
           h('p', { class: 'by', text: p.authors }),
         ),
       ),
@@ -152,23 +181,41 @@ function showPaper(ctx: SceneContext, main: HTMLElement, p: Paper) {
     h('h1', { text: p.title }),
     h('p', { class: 'by', text: p.authors }),
     h('p', { class: 'status', text: `status: ${p.status}` }),
-    h('section', { class: 'abstract', 'aria-label': 'abstract' }, h('h2', { text: 'Abstract' }), h('p', { text: p.abstract })),
+    h(
+      'section',
+      { class: 'abstract', 'aria-label': 'abstract' },
+      h('h2', { text: 'Abstract' }),
+      h('p', { text: p.abstract }),
+    ),
     h('p', { class: 'meta', text: `keywords: ${p.keywords.join(', ')}` }),
   );
-  for (const s of p.sections ?? []) art.append(h('h2', { text: s.heading }), ...s.paragraphs.map((t) => h('p', { text: t })));
-  if (!p.sections) art.append(h('p', { class: 'meta', text: 'Only the abstract is available. The rest has not been written, or has been written and not found.' }));
+  for (const s of p.sections ?? [])
+    art.append(h('h2', { text: s.heading }), ...s.paragraphs.map((t) => h('p', { text: t })));
+  if (!p.sections)
+    art.append(
+      h('p', {
+        class: 'meta',
+        text: 'Only the abstract is available. The rest has not been written, or has been written and not found.',
+      }),
+    );
   if (p.figure) art.append(h('figure', { class: 'inst-fig' }, roomPlan(), h('figcaption', { text: p.figure.caption })));
-  if (p.notes?.length) art.append(h('h2', { text: 'Notes' }), h('ol', { class: 'notes' }, ...p.notes.map((n) => h('li', { text: n }))));
+  if (p.notes?.length)
+    art.append(h('h2', { text: 'Notes' }), h('ol', { class: 'notes' }, ...p.notes.map((n) => h('li', { text: n }))));
   if (p.pdf)
     art.append(
       h(
         'p',
         { class: 'pdf' },
-        h('a', { href: `/institute/papers/${p.slug}.pdf`, 'data-external': '', text: 'typeset version (PDF, fiction)' }),
+        h('a', {
+          href: `/institute/papers/${p.slug}.pdf`,
+          'data-external': '',
+          text: 'typeset version (PDF, fiction)',
+        }),
       ),
     );
   art.append(h('p', { class: 'fiction', text: FICTION_NOTICE }));
   main.append(art);
+  if (p.slug === 'chair-problem') printAsItself(ctx, cupDents());
 }
 
 function roomPlan(): SVGSVGElement {
@@ -176,7 +223,10 @@ function roomPlan(): SVGSVGElement {
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 300 200');
   svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', 'Plan of Room 001: a rectangle with a doorway on the left, a window on the left wall, the chair and television in the middle of the back wall, an outlet to the right, and a second window drawn faintly on the right wall.');
+  svg.setAttribute(
+    'aria-label',
+    'Plan of Room 001: a rectangle with a doorway on the left, a window on the left wall, the chair and television in the middle of the back wall, an outlet to the right, and a second window drawn faintly on the right wall.',
+  );
   const add = (tag: string, a: Record<string, string | number>) => {
     const el = document.createElementNS(ns, tag);
     for (const [k, v] of Object.entries(a)) el.setAttribute(k, String(v));
@@ -196,7 +246,7 @@ function roomPlan(): SVGSVGElement {
   return svg;
 }
 
-function showLetters(main: HTMLElement) {
+function showLetters(ctx: SceneContext, main: HTMLElement) {
   main.append(
     h('h1', { text: 'Correspondence' }),
     ...correspondence.map((l) =>
@@ -208,12 +258,16 @@ function showLetters(main: HTMLElement) {
       ),
     ),
   );
+  main.append(carbonPad(ctx));
 }
 
 function listObjects(ctx: SceneContext, main: HTMLElement) {
   main.append(
     h('h1', { text: 'Object registry' }),
-    h('p', { class: 'meta', text: `${objects.length} objects. Numbers are permanent. Gaps in the numbering are objects that have not been found, or have been found and declined to be numbered.` }),
+    h('p', {
+      class: 'meta',
+      text: `${objects.length} objects. Numbers are permanent. Gaps in the numbering are objects that have not been found, or have been found and declined to be numbered.`,
+    }),
   );
   for (const o of objects) main.append(objectCard(ctx, o));
   if (location.hash) {
@@ -232,7 +286,8 @@ function objectCard(ctx: SceneContext, o: CatalogObject): HTMLElement {
     h('ul', { class: 'props' }, ...o.properties.map((p) => h('li', { text: p }))),
   );
   const live = h('p', { class: 'reading', 'aria-live': 'polite' });
-  const btn = (text: string, fn: () => void) => h('button', { type: 'button', class: 'linkish', text, onclick: fn as EventListener });
+  const btn = (text: string, fn: () => void) =>
+    h('button', { type: 'button', class: 'linkish', text, onclick: fn as EventListener });
   const { store } = ctx;
   const unseen = () => Number(store.flag('clock:unseen', 0)) / 60000;
   switch (o.kind) {
@@ -255,7 +310,8 @@ function objectCard(ctx: SceneContext, o: CatalogObject): HTMLElement {
       break;
     }
     case 'stone': {
-      const read = () => (live.textContent = `mass: ${212 + Number(store.flag('stone:lifts', 0))} g. please do not lift it.`);
+      const read = () =>
+        (live.textContent = `mass: ${212 + Number(store.flag('stone:lifts', 0))} g. please do not lift it.`);
       read();
       card.append(
         btn('lift it', () => {
@@ -273,11 +329,13 @@ function objectCard(ctx: SceneContext, o: CatalogObject): HTMLElement {
         const next = where() === 'room' ? 'archive' : 'room';
         store.setFlag('object:041', next);
         ctx.tabs.send('object:041', { at: next });
-        if (next === 'room' && ctx.tabs.in('room').length) ctx.whisper('it is hanging in the room now. the other room.');
+        if (next === 'room' && ctx.tabs.in('room').length)
+          ctx.whisper('it is hanging in the room now. the other room.');
         read();
       });
       const read = () => {
-        b.textContent = where() === 'room' ? 'take it down and return it to the archive' : 'hang it in the room it shows';
+        b.textContent =
+          where() === 'room' ? 'take it down and return it to the archive' : 'hang it in the room it shows';
         live.textContent = `currently: ${where() === 'room' ? 'on the wall of room 001' : 'in the archive, face down'}`;
       };
       read();
@@ -297,7 +355,10 @@ function objectCard(ctx: SceneContext, o: CatalogObject): HTMLElement {
     case 'pick': {
       card.append(
         btn('pluck', () => {
-          const walk = ctx.session().path.slice(-8).filter((p) => NOTE_OF[p] !== undefined);
+          const walk = ctx
+            .session()
+            .path.slice(-8)
+            .filter((p) => NOTE_OF[p] !== undefined);
           if (!walk.length) return (live.textContent = 'no notes yet. walk somewhere first.');
           ctx.sound.phrase(walk);
           live.textContent = `notes: ${walk.map((p) => `${noteName(NOTE_OF[p])} (${p})`).join(', ')}`;
@@ -314,7 +375,8 @@ function objectCard(ctx: SceneContext, o: CatalogObject): HTMLElement {
       card.append(
         btn('turn it over', () => {
           side += 1;
-          live.textContent = side >= 4 ? 'both sides are the back.' : `side ${side % 2 ? 'b' : 'a'}: ${sides[side % 2]}`;
+          live.textContent =
+            side >= 4 ? 'both sides are the back.' : `side ${side % 2 ? 'b' : 'a'}: ${sides[side % 2]}`;
           if (side >= 4) ctx.discover('card-both-backs');
         }),
         live,
