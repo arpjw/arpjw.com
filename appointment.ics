@@ -1,0 +1,16 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//arpjw//somewhere else//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:appointment-20461205@arpjw.com
+DTSTAMP:20261205T000000Z
+DTSTART;VALUE=DATE:20461205
+DTEND;VALUE=DATE:20461206
+SUMMARY:Appointment
+LOCATION:The telephone booth\, Somewhere Else
+DESCRIPTION:I’ll meet you here. It has not been cancelled.\nhttps://arpjw.com/appointment
+URL:https://arpjw.com/appointment
+TRANSP:TRANSPARENT
+END:VEVENT
+END:VCALENDAR

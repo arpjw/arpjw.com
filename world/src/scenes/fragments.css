@@ -133,3 +133,8 @@
 .frag-index li {
   margin-bottom: 0.4rem;
 }
+
+.frag.not-you {
+  outline: 1px dashed rgba(122, 42, 31, 0.45);
+  outline-offset: 3px;
+}

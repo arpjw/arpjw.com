@@ -1,6 +1,7 @@
 import type { SceneContext } from '../engine/types';
 import { h } from '../ui/dom';
-import { formatClock } from '../engine/time';
+import { formatClock, now } from '../engine/time';
+import { siteFor } from '../world/perplex';
 import { founding } from '../content/archive';
 import './small.css';
 
@@ -126,13 +127,47 @@ export function mount(ctx: SceneContext): void {
     default: {
       ctx.discover('nowhere');
       const missing = ctx.params.missing ?? location.pathname;
-      page(
-        'nowhere',
-        h('div', { class: 'door', 'aria-hidden': 'true' }),
-        p('this place does not exist yet.'),
-        p(`(${missing})`, 'muted mono'),
-        h('p', { class: 'links' }, a('/', 'go through the door')),
-      );
+      const site = siteFor(ctx.store, missing, now().getTime());
+      const sign = h('p', { class: 'sign mono', text: missing });
+      if (site.phase === 'unbuilt')
+        page(
+          'nowhere unbuilt',
+          h(
+            'figure',
+            { class: 'site' },
+            h('img', {
+              src: '/assets/scenes/unbuilt-960.webp',
+              alt: `An unfinished room: bare plaster, a scaffold, a dust sheet, a stepladder. A plywood sign hangs from the scaffold. It says ${missing}.`,
+            }),
+            sign,
+          ),
+          p('this place does not exist yet.'),
+          p('it is under construction. please come back later.', 'muted'),
+          h('p', { class: 'links' }, a('/', 'go through the door')),
+        );
+      else {
+        ctx.discover('built');
+        const done = new Date(site.since + 3_600_000).toLocaleDateString('en-GB', {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+        });
+        page(
+          'nowhere built',
+          h(
+            'figure',
+            { class: 'site' },
+            h('img', {
+              src: '/assets/scenes/room_empty-960.webp',
+              alt: `A finished room, empty, freshly painted. A small brass plaque by the door says ${missing}.`,
+            }),
+            h('p', { class: 'plaque mono', text: missing }),
+          ),
+          p('this place exists now.'),
+          p(`finished ${done}. nobody has moved in.`, 'muted'),
+          h('p', { class: 'links' }, a('/', 'go through the door')),
+        );
+      }
       document.title = 'nowhere · arpjw';
     }
   }

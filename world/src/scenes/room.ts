@@ -6,11 +6,16 @@ import { updateSession } from '../engine/session';
 import { runProgram } from '../television/screen';
 import { daysSinceFounding, isAnniversary, isNight, now } from '../engine/time';
 import { printReverse } from '../ui/print';
+import { fragments } from '../content/fragments';
+import { dialSequence } from '../television/channels';
+import { cupFor, narrowed, otherVisit } from '../world/perplex';
 import './room.css';
 
 const SCREEN = { normal: [52.1, 39.4, 14.6, 15.2], moved: [25.5, 62, 13, 14] } as const;
 const TV = { normal: [50.5, 37, 20.5, 20], moved: [24, 60, 19.7, 18.5] } as const;
 const CHAIR = { normal: [50, 57, 22, 29], moved: [50, 30, 22, 56] } as const;
+const CUP = { full: [76, 74.5, 2.8, 4.2], half: [76, 75.5, 2.8, 3.5], ring: [76.2, 78.2, 2.4, 1.4] } as const;
+const DOOR = [24, 9.5, 14.5, 63.5] as const;
 
 export function mount(ctx: SceneContext): void {
   const { store } = ctx;
@@ -168,6 +173,7 @@ export function mount(ctx: SceneContext): void {
     lastImage = next;
     line.textContent = gone ? 'it is in the other room.' : sentence;
     sit.hidden = !seatable();
+    if (typeof door !== 'undefined' && !doorable()) door.hidden = true;
   }
 
   // Another tab gives the television away when asked; a television switched
@@ -321,6 +327,56 @@ export function mount(ctx: SceneContext): void {
     }),
     h('p', { text: 'room 001, from behind the wallpaper.' }),
   );
+  // A cup on the floor. Nobody here made it; it keeps time while you are away.
+  const phase = cupFor(store, now().getTime());
+  const cup = h(
+    'button',
+    {
+      type: 'button',
+      class: `cup ${phase}`,
+      'aria-label':
+        phase === 'full'
+          ? 'a cup of tea on the floor, full, still warm'
+          : phase === 'half'
+            ? 'a cup on the floor, half drunk, cold'
+            : 'a dry ring on the floorboards, where a cup stood',
+    },
+    phase === 'ring' ? null : h('img', { src: `/assets/scenes/cup_${phase}.webp`, alt: '', draggable: 'false' }),
+  );
+  place(cup, CUP[phase]);
+  cup.addEventListener('click', () => {
+    ctx.discover(`cup-${phase}`);
+    ctx.whisper(
+      phase === 'full'
+        ? 'it is still warm. you did not make it.'
+        : phase === 'half'
+          ? 'someone has been drinking it while you were away.'
+          : 'only the ring where it stood. it was there for a week.',
+    );
+  });
+  st.layer.append(cup);
+
+  // Narrow the window and the room gets deeper, not smaller. There is a door in the extra depth.
+  let widest = window.innerWidth;
+  const door = h(
+    'a',
+    { href: '/second-door', class: 'second-door', 'aria-label': 'a narrow door that was not there before', hidden: '' },
+    h('img', { src: '/assets/scenes/room_door.webp', alt: '', draggable: 'false' }),
+  );
+  place(door, DOOR);
+  st.layer.append(door);
+  const doorable = () => ['room', 'room_night'].includes(imageFor());
+  const onResize = () => {
+    const w = window.innerWidth;
+    widest = Math.max(widest, w);
+    if (!door.hidden || !doorable() || !narrowed(widest, w, window.innerHeight)) return;
+    door.hidden = false;
+    st.frame.classList.add('deeper');
+    if (ctx.discover('second-door')) ctx.whisper('the room is deeper than it was.', 6000);
+  };
+  window.addEventListener('resize', onResize);
+  ctx.onCleanup(() => window.removeEventListener('resize', onResize));
+
   // Object 001, sat in. Only once the television is off it, and only once per save.
   const sit = h('button', { type: 'button', class: 'linkish', text: 'sit down' });
   exits.insertBefore(sit, exits.lastChild);
@@ -376,7 +432,17 @@ export function mount(ctx: SceneContext): void {
   }
   if (!greeted) {
     const away = (Date.now() - s.lastVisit) / 86_400_000;
-    if (isAnniversary())
+    const other = otherVisit(
+      store,
+      fragments.map((f) => f.id),
+      dialSequence(now(), (id) => store.has(id)),
+    );
+    if (other) {
+      prog.restart();
+      layout();
+      ctx.discover('someone-else');
+      ctx.whisper('someone else has been here. the television is on a channel you did not leave it on.', 8000);
+    } else if (isAnniversary())
       ctx.whisper(`it has been ${Math.round(daysSinceFounding() / 365)} year. it is still on.`, 7000);
     else if (s.visits === 2) ctx.whisper('you came back.', 5000);
     else if (s.visits > 2 && away > 14) ctx.whisper('it has been a while. nothing moved. well, almost nothing.', 6000);
