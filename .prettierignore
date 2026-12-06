@@ -1,0 +1,9 @@
+node_modules
+.build
+assets
+**/index.html
+404.html
+published.json
+sitemap.xml
+package-lock.json
+docs

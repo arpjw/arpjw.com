@@ -1,0 +1,133 @@
+import type { SceneContext } from '../engine/types';
+import { h } from '../ui/dom';
+import { caption, exits, stage } from '../ui/stage';
+import { calls, wrongNumber } from '../content/transmissions';
+import { hash } from '../engine/time';
+import './telephone.css';
+
+export function mount(ctx: SceneContext): void {
+  const { sound, store } = ctx;
+  ctx.sound.bed('sea', 'sea');
+  ctx.onCleanup(() => ctx.sound.bed('sea', 'sea')());
+  const st = stage(ctx, {
+    image: 'telephone',
+    alt: 'A red telephone booth standing alone in calm, shallow water that stretches to the horizon under a pale overcast sky. Its reflection wavers below it.',
+    focus: 0.65,
+  });
+  // Moving water under the photograph's reflection.
+  st.frame.append(h('div', { class: 'water', 'aria-hidden': 'true' }));
+  const line = caption(ctx, 'the receiver is waiting.');
+
+  let offHook = false;
+  let stopTone = () => {};
+  let number = '';
+  let dialTimer = 0;
+  const display = h('p', { class: 'phone-number', 'aria-live': 'polite' });
+  const transcript = h('div', { class: 'phone-transcript', 'aria-live': 'polite' });
+  const pad = h('div', { class: 'keypad', role: 'group', 'aria-label': 'telephone keypad' });
+  const hang = h('button', { type: 'button', class: 'linkish', text: 'hang up' });
+  const dial = h('button', { type: 'button', class: 'linkish', text: 'call' });
+  dial.addEventListener('click', () => connect());
+  const panel = h(
+    'div',
+    { class: 'phone', hidden: true },
+    display,
+    pad,
+    transcript,
+    h('p', { class: 'phone-actions' }, dial, hang),
+  );
+  ctx.root.append(panel);
+
+  for (const k of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#']) {
+    pad.append(
+      h('button', {
+        type: 'button',
+        text: k,
+        'aria-label': k === '*' ? 'star' : k === '#' ? 'pound' : k,
+        onclick: () => press(k),
+      }),
+    );
+  }
+
+  function lift() {
+    if (offHook) return;
+    offHook = true;
+    panel.hidden = false;
+    line.textContent = 'a dial tone, faint, from very far away.';
+    stopTone = sound.tone('dial');
+    number = '';
+    display.textContent = '';
+    transcript.replaceChildren();
+    (pad.querySelector('button') as HTMLButtonElement).focus();
+  }
+
+  function hangUp() {
+    offHook = false;
+    stopTone();
+    panel.hidden = true;
+    line.textContent = 'the receiver is waiting.';
+    booth.focus();
+  }
+
+  function press(k: string) {
+    if (!offHook) lift();
+    stopTone();
+    sound.play('dtmf', { digit: k });
+    if (k === '#') return connect();
+    number = (number + k).slice(0, 12);
+    display.textContent = number;
+    clearTimeout(dialTimer);
+    dialTimer = window.setTimeout(connect, 2200);
+  }
+
+  function connect() {
+    clearTimeout(dialTimer);
+    if (!number) return;
+    const dialled = number.replace(/\D/g, '');
+    number = '';
+    store.update((s) => (s.calls += 1));
+    const call = calls.find((c) => c.match.test(dialled));
+    const lines = call?.transcript ?? wrongNumber[hash(dialled) % wrongNumber.length];
+    if (call?.discovery) ctx.discover(call.discovery);
+    stopTone = sound.tone('ring');
+    transcript.replaceChildren();
+    const delay = ctx.reducedMotion() ? 300 : 2400;
+    ctx.setTimer(() => {
+      stopTone();
+      lines.forEach((l, i) =>
+        ctx.setTimer(() => transcript.append(h('p', { text: l })), (ctx.reducedMotion() ? 0 : 1300) * i),
+      );
+      const after = (ctx.reducedMotion() ? 0 : 1300) * lines.length + 600;
+      if (call?.leadsTo) {
+        ctx.setTimer(() => transcript.append(h('p', {}, h('a', { href: call.leadsTo!, text: 'go' }))), after);
+      }
+      if (store.get().calls === 3) ctx.setTimer(() => ctx.whisper('somewhere, a window is open.'), after + 800);
+    }, delay);
+  }
+
+  hang.addEventListener('click', hangUp);
+  const onKey = (e: KeyboardEvent) => {
+    if (!offHook) return;
+    if (/^[0-9*#]$/.test(e.key)) press(e.key);
+    else if (e.key === 'Enter') connect();
+    else if (e.key === 'Escape') hangUp();
+  };
+  document.addEventListener('keydown', onKey);
+  ctx.onCleanup(() => {
+    document.removeEventListener('keydown', onKey);
+    stopTone();
+  });
+
+  const booth = st.addHotspot({
+    id: 'booth',
+    label: 'the telephone booth: pick up the receiver',
+    box: [61, 40, 9, 24],
+    hint: 'pick up',
+    onActivate: lift,
+  });
+  st.addHotspot({ id: 'horizon', label: 'the horizon', box: [75, 50, 25, 10], to: '/window', hidden: true });
+  exits(ctx, [
+    { label: 'pick up', onClick: lift },
+    { label: 'swim back', to: '/' },
+  ]);
+}

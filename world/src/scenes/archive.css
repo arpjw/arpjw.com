@@ -1,0 +1,175 @@
+.archive {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 8vh 4vw;
+  display: grid;
+  place-items: center;
+}
+.desk {
+  position: relative;
+  width: min(92vw, 1200px);
+  aspect-ratio: 3 / 2;
+  background: url('/assets/scenes/desk-960.webp') center / cover;
+  box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.6);
+}
+.artifact {
+  position: absolute;
+  width: 14%;
+  aspect-ratio: 4 / 3;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  background: #ece6d6;
+  color: var(--ink);
+  font: italic 13px var(--serif);
+  box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.55);
+  transform: translate(var(--dx, 0), var(--dy, 0)) rotate(var(--r, 0));
+  transition:
+    transform 0.6s var(--ease),
+    box-shadow 0.3s;
+}
+.artifact:hover,
+.artifact:focus-visible {
+  transform: translate(var(--dx, 0), calc(var(--dy, 0) - 4px)) rotate(var(--r, 0)) scale(1.04);
+  box-shadow: 0 14px 24px -10px rgba(0, 0, 0, 0.6);
+  z-index: 2;
+}
+.artifact.envelope {
+  background: #d9c9a4;
+}
+.artifact.photo {
+  background: #f2efe6;
+  padding: 5px 5px 16px;
+}
+.artifact.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.artifact.card {
+  background: #f4f1e8;
+  aspect-ratio: 5 / 3;
+}
+.artifact.cassette {
+  background: #2b2a27;
+  color: var(--paper);
+  width: 11%;
+  aspect-ratio: 8 / 5;
+  font-style: normal;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+}
+.artifact.ticket {
+  background: #c7b48f;
+  width: 12%;
+  aspect-ratio: 5 / 2;
+  font-style: normal;
+  font-size: 10px;
+}
+.artifact.key {
+  background: #b08d3c;
+  width: 5%;
+  aspect-ratio: 1 / 2;
+  border-radius: 40% 40% 4px 4px;
+}
+.artifact.key span {
+  display: none;
+}
+.artifact.document {
+  background: #f7f5ef;
+  aspect-ratio: 3 / 4;
+  width: 10%;
+}
+.artifact span {
+  padding: 0.4rem;
+  display: block;
+}
+.inspect {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  background: rgba(16, 17, 15, 0.7);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2rem;
+  color: var(--paper);
+  padding: 4vh 4vw;
+}
+.inspect-card {
+  position: relative;
+  width: min(560px, 88vw);
+  min-height: 300px;
+  background: #ece6d6;
+  color: var(--ink);
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.8);
+  transform-style: preserve-3d;
+  transition: transform 0.7s var(--ease);
+}
+.inspect-card.envelope {
+  background: #d9c9a4;
+}
+.inspect-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 12px 12px 36px;
+  background: #f2efe6;
+}
+.inspect-card .front {
+  margin: 0;
+  padding: 3rem;
+  font-size: 1.6rem;
+  font-style: italic;
+  text-align: center;
+}
+.inspect-card .back {
+  position: absolute;
+  inset: 0;
+  padding: 2rem 2.4rem;
+  background: #f4f1e8;
+  overflow: auto;
+  transform: rotateY(180deg);
+  backface-visibility: hidden;
+  font-size: 16px;
+}
+.inspect-card .back p {
+  margin: 0 0 0.8rem;
+}
+.inspect-card > img,
+.inspect-card > .front {
+  backface-visibility: hidden;
+}
+.inspect-card.turned {
+  transform: rotateY(180deg);
+}
+.reduce-motion .inspect-card {
+  transition: none;
+}
+.inspect-actions {
+  display: flex;
+  gap: 1.6rem;
+  font-size: 15px;
+}
+@media (max-aspect-ratio: 1/1) {
+  .desk {
+    aspect-ratio: 2 / 3;
+  }
+  .artifact {
+    width: 26%;
+  }
+  .artifact.key {
+    width: 9%;
+  }
+  .artifact.cassette {
+    width: 20%;
+  }
+  .artifact.ticket {
+    width: 22%;
+  }
+  .artifact.document {
+    width: 18%;
+  }
+}

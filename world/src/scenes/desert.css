@@ -1,0 +1,86 @@
+.heat {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 52%;
+  height: 10%;
+  pointer-events: none;
+  backdrop-filter: blur(0.6px);
+  animation: heat 3s ease-in-out infinite alternate;
+}
+.reduce-motion .heat {
+  animation: none;
+}
+@keyframes heat {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(2px);
+  }
+}
+.desert-glow {
+  position: absolute;
+  left: 47%;
+  top: 49%;
+  width: 5.5%;
+  height: 6%;
+  background: radial-gradient(ellipse, rgba(177, 200, 165, 0.5), transparent 70%);
+  mix-blend-mode: screen;
+  animation: glow 2.4s ease-in-out infinite alternate;
+}
+.terminal {
+  position: fixed;
+  inset: 8vh 8vw;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  background: #121410;
+  color: var(--phosphor);
+  font: 15px/1.45 var(--mono);
+  padding: 1.4rem 1.6rem;
+  box-shadow:
+    0 30px 80px -20px rgba(0, 0, 0, 0.7),
+    inset 0 0 60px rgba(0, 0, 0, 0.8);
+  border-radius: 14px;
+  text-shadow: 0 0 6px rgba(177, 200, 165, 0.35);
+}
+.term-out {
+  flex: 1;
+  overflow-y: auto;
+  white-space: pre;
+}
+.term-out .dim {
+  opacity: 0.6;
+}
+.term-out .echo {
+  opacity: 0.75;
+}
+.term-line {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+}
+.term-in {
+  flex: 1;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  outline: none;
+  caret-color: var(--phosphor);
+}
+.term-close {
+  align-self: flex-end;
+  margin-top: 0.8rem;
+  font-family: var(--serif);
+  font-size: 13px;
+  color: var(--concrete);
+}
+@media (max-width: 700px) {
+  .terminal {
+    inset: 4vh 3vw;
+    font-size: 12.5px;
+    padding: 1rem;
+  }
+}
