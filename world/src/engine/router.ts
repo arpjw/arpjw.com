@@ -41,6 +41,11 @@ export class Router {
     if (!a || a.target === '_blank' || a.hasAttribute('download') || a.dataset.external !== undefined) return;
     const url = new URL(a.href, location.href);
     if (url.origin !== location.origin) return;
+    if (url.hash && url.pathname === location.pathname) {
+      e.preventDefault();
+      document.querySelector<HTMLElement>(url.hash)?.focus();
+      return;
+    }
     if (/\.(md|txt|xml|json|webp|jpg|png|svg)$/.test(url.pathname)) return;
     e.preventDefault();
     this.go(url.pathname + url.search);

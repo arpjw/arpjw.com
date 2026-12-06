@@ -338,6 +338,9 @@ const ch07: Channel = {
         ctx.globalAlpha = 1;
         ctx.fillStyle = 'rgba(177,200,165,0.06)';
         ctx.fillRect(0, 0, env.w, env.h);
+        const band = ((env.t * 0.08) % 1.2) - 0.1;
+        ctx.fillStyle = 'rgba(230,227,217,0.05)';
+        ctx.fillRect(0, band * env.h, env.w, env.h * 0.06);
       },
       caption: () => null,
       click: (x, y) => (x > 0.48 && x < 0.74 && y > 0.28 && y < 0.88 ? '/?from=07' : undefined),

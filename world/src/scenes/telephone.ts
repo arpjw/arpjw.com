@@ -62,6 +62,8 @@ export function mount(ctx: SceneContext): void {
   }
 
   function hangUp() {
+    clearTimeout(dialTimer);
+    number = '';
     offHook = false;
     stopTone();
     panel.hidden = true;

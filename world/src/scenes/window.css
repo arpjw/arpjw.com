@@ -11,6 +11,7 @@
 }
 .red-light {
   display: none;
+  z-index: 3;
 }
 .red-light.on {
   display: block;

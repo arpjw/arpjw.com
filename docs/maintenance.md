@@ -4,7 +4,7 @@
 - Static files only. No server, no API keys, no AI inference in production, no third-party requests.
 - Nothing is required: sound is off until asked for, motion follows `prefers-reduced-motion` (and a manual toggle), every image has a text description, every object is a real button or link.
 - Nothing is sent. Discoveries, visits, preferences and read fragments live in `localStorage` under `arpjw:somewhere`. "forget" (room, or the corner menu) erases them. No cookies, analytics, fingerprinting, or identifiers.
-- No dead ends. Every place connects back toward the room (tested), and the corner menu is always available (press `m`).
+- No dead ends. Every place connects back toward the room (tested), and the corner menu (bottom right) is always available. `m` mutes or unmutes.
 
 ## Checks before merging
 `npm run lint`, `npm test`, `npm run build`, `npm run test:e2e`. The browser tests run desktop and mobile viewports and cover walking with back/forward, direct links, the 404, the TV keyboard controls, the telephone, the desert computer, persistence and forgetting, reduced motion, and missing images.

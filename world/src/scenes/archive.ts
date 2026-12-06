@@ -73,7 +73,16 @@ export function mount(ctx: SceneContext): void {
     returnFocus?.focus();
   }
   inspect.addEventListener('click', (e) => e.target === inspect && shut());
-  const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !inspect.hidden && shut();
+  const onKey = (e: KeyboardEvent) => {
+    if (inspect.hidden) return;
+    if (e.key === 'Escape') shut();
+    if (e.key !== 'Tab') return;
+    const items = [...inspect.querySelectorAll<HTMLElement>('a, button')];
+    const i = items.indexOf(document.activeElement as HTMLElement);
+    const next = e.shiftKey ? (i <= 0 ? items.length - 1 : i - 1) : i === items.length - 1 ? 0 : i + 1;
+    e.preventDefault();
+    items[next]?.focus();
+  };
   document.addEventListener('keydown', onKey);
   ctx.onCleanup(() => document.removeEventListener('keydown', onKey));
 

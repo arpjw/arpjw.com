@@ -48,7 +48,8 @@
 .term-out {
   flex: 1;
   overflow-y: auto;
-  white-space: pre;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .term-out .dim {
   opacity: 0.6;

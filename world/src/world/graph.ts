@@ -221,8 +221,11 @@ function matchPattern(pattern: string, path: string): Record<string, string> | n
   if (a.length !== b.length) return null;
   const params: Record<string, string> = {};
   for (let i = 0; i < a.length; i++) {
-    if (a[i].startsWith(':')) params[a[i].slice(1)] = decodeURIComponent(b[i]);
-    else if (a[i] !== b[i]) return null;
+    if (a[i].startsWith(':')) {
+      const value = decodeURIComponent(b[i]);
+      if (a[i] === ':channel' && !/^\d{1,2}$/.test(value)) return null;
+      params[a[i].slice(1)] = value;
+    } else if (a[i] !== b[i]) return null;
   }
   return params;
 }

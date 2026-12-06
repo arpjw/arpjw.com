@@ -35,6 +35,7 @@ describe('world graph', () => {
     expect(match('/tv/04').params.channel).toBe('04');
     expect(match('/00').place.id).toBe('tv');
     expect(match('/no/such/place').place.id).toBe('nowhere');
+    expect(match('/tv/not-a-channel').place.id).toBe('nowhere');
   });
   it('publishes every static path', () => {
     expect(staticPaths()).toContain('/tv/99');

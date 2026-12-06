@@ -26,7 +26,7 @@ const ROUTES = [
   '/before',
   '/after',
   '/credits',
-  ...['00', '01', '02', '03', '04', '05', '06', '07', '99'].map((c) => `/tv/${c}`),
+  ...['00', '01', '02', '03', '04', '05', '06', '07', '55', '99'].map((c) => `/tv/${c}`),
 ];
 
 if (!existsSync(join(build, 'index.html'))) throw new Error('run vite build first');
