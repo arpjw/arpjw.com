@@ -14,6 +14,7 @@ The exchange has more than ten distinct behaviours, including:
 - transcripts that depend on the time, on how long the site was unseen, on the staircase count, and on how many other ARPJW tabs are open;
 - a different answer when the same number is dialled twice in a row;
 - an operator and a directory;
+- 746, pencilled under the windowsill and legible only from the chair, which asks you to stand up;
 - one number that rings a telephone in another open ARPJW tab, where answering it connects you to yourself (the link carries the ring time and expires after 90 seconds);
 - a wrong-number fallback chosen deterministically from the digits.
 

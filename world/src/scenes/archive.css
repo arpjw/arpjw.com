@@ -173,3 +173,19 @@
     width: 18%;
   }
 }
+
+.inspect-card.punched .back::after {
+  content: '';
+  position: absolute;
+  right: 2.2rem;
+  top: 1.6rem;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #10110f;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.4);
+}
+.tape-heard p {
+  font-style: italic;
+  color: var(--muted);
+}

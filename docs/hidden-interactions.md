@@ -28,3 +28,11 @@ None of these use notifications, fullscreen, clipboard writes, downloads, pop-up
 ## Hidden routes
 
 `/frame`, `/home`, `/c`, `/mirror`, `/institute` (with `/papers`, `/objects`, `/correspondence`), `/unfinished`, `/appointment`, in addition to the Phase I hidden routes. All are listed in `world/src/world/graph.ts` and published as static pages.
+
+## Later additions
+
+- **Frequency, side B.** In the archive, the cassette can be taken. At the telephone booth, leave it; walking away records side B. Take it back, play side B at the archive: shallow water, the receiver settling, three knocks. Return to the booth: the knocks are there too, from underneath the water. The tape can be left again. State: `tape:at`, `tape:recorded`, `tape:heard`.
+- **Platform 4.** With channel 04 the last channel watched, turning the ticket over punches it. The next look at channel 04 sees the platform, bench and lamps pull away sideways (reduced motion: four stills, six seconds apart). Later the bench with the red slat passes the room's window. State: `ticket:punched`, `platform:gone`, `bench:passed`.
+- **Carbon copy.** `/institute/correspondence`: rub the blank second sheet (pointer, touch, or Enter section by section). The corridor plan, drawn from behind the right-hand wall; the green door is labelled "cupboard". State: `carbon:rubbed` (six-bit mask).
+- **Object 001, sat in.** With the television moved off the chair, "sit down" appears once. Seated, 746 is pencilled under the windowsill; it stays findable afterwards under the sill at `/window`. Dial 746. State: `chair:sat`.
+- **Print.** The browser's own Print: the room prints the back of its wallpaper, the booth prints the underside of the water and four bolts, The Chair Problem prints as itself with four cup dents. Elsewhere the old "This page has been printed." remains.

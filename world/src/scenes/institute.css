@@ -173,3 +173,65 @@
   color: #6c6b63;
   max-width: 50rem;
 }
+
+.carbon {
+  margin: 3rem 0 0;
+}
+.carbon-sheet {
+  display: block;
+  width: 100%;
+  max-width: 600px;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  background: #f1eee5;
+  box-shadow:
+    0 1px 0 #d8d3c5,
+    0 2px 0 #f1eee5,
+    0 3px 0 #d8d3c5,
+    0 12px 24px -16px rgba(0, 0, 0, 0.5);
+  border-top: 3px dashed #d6d0c1;
+  cursor: crosshair;
+  touch-action: none;
+}
+.carbon-sheet:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+.carbon figcaption {
+  margin-top: 0.8rem;
+  font-size: 15px;
+}
+.carbon-marks {
+  font-style: italic;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+@media print {
+  body[data-print='paper'] {
+    background: #fff;
+  }
+  body[data-print='paper'] .inst {
+    background: none;
+    color: #000;
+  }
+  body[data-print='paper'] .inst-head,
+  body[data-print='paper'] .inst-nav,
+  body[data-print='paper'] .inst-foot {
+    display: none;
+  }
+  body[data-print='paper'] .inst-paper {
+    max-width: none;
+    color: #000;
+  }
+  body[data-print='paper'] .inst-paper h2 {
+    break-after: avoid;
+  }
+  body[data-print='paper'] .inst-paper p {
+    orphans: 3;
+    widows: 3;
+  }
+  body[data-print='paper'] .inst-paper .pdf a::after {
+    content: ' — arpjw.com' attr(href);
+  }
+}

@@ -3,6 +3,7 @@ import { h } from '../ui/dom';
 import { caption, exits, src, stage } from '../ui/stage';
 import { VIEWS, viewAt, type View } from '../window/views';
 import { broadcastSeconds } from '../engine/time';
+import { drawBench } from '../world/bench';
 import './window.css';
 
 /** Glass of the window photograph, in percent. The view is painted under it. */
@@ -83,7 +84,30 @@ export function mount(ctx: SceneContext): void {
       light.classList.toggle('on', view.id === 'field');
     }
     if (!paused) view.draw(g, w, hh, t, ctx.reducedMotion() ? dt * 0.15 : dt);
+    if (benchAt < 0 && ctx.store.flag('platform:gone', false) && !ctx.store.flag('bench:passed', false))
+      benchAt = t + 3;
+    if (benchAt >= 0 && t >= benchAt) passBench(t - benchAt, w, hh);
   });
+
+  // After the platform has left channel 04, its bench goes past outside, once.
+  let benchAt = -1;
+  function passBench(since: number, w: number, hh: number) {
+    const still = ctx.reducedMotion();
+    const p = still ? 0.2 + 0.3 * Math.floor(since / 5) : since / 24;
+    if (p > 1) {
+      benchAt = -2;
+      ctx.store.setFlag('bench:passed', true);
+      ctx.discover('bench-passed');
+      return;
+    }
+    if (line.dataset.bench !== '1') {
+      line.dataset.bench = '1';
+      line.textContent = 'a bench goes past outside. one of its slats is red.';
+      live.textContent =
+        'outside: a railway bench drifts slowly past the window, cast iron ends, one red slat with a small brass plate.';
+    }
+    drawBench(g, w * (1.05 - p * 1.6), hh * 0.58, w * 0.45, 0.9);
+  }
 
   // A small red light far away in the field at dusk.
   const light = st.addHotspot({
@@ -108,6 +132,19 @@ export function mount(ctx: SceneContext): void {
       ctx.discover('window-changed');
     },
   });
+  // Having sat in the chair, you know where to look.
+  if (ctx.store.flag('chair:sat', false))
+    st.addHotspot({
+      id: 'sill',
+      label: 'under the windowsill',
+      box: [40, 72, 22, 6],
+      hint: 'under the windowsill',
+      onActivate: () => {
+        line.textContent = 'under the sill, in pencil: 746. you know where to look now.';
+        live.textContent = 'pencilled under the windowsill: 7 4 6.';
+        ctx.discover('sill-number');
+      },
+    });
   exits(ctx, [
     {
       label: 'pause',
