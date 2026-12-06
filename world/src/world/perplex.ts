@@ -1,5 +1,6 @@
 /** Six later oddities: pure rules, kept apart from the scenes that show them. */
 import type { Store } from '../engine/state';
+import { hash } from '../engine/time';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -49,9 +50,15 @@ export function narrowed(widest: number, width: number, height: number): boolean
 /** Places that do not exist yet are put up, and later finished. */
 export const BUILD_HOURS = 1;
 export const MAX_SITES = 24;
+/** Saved flag keys are capped at 64 characters, so a path is remembered by its hash. */
+export const siteKey = (path: string) => `site:${hash(path).toString(36)}`;
+
+/** What fits on the sign: long paths lose their middle. */
+export const signText = (path: string) => (path.length > 44 ? `${path.slice(0, 21)}…${path.slice(-21)}` : path);
+
 export type Site = { phase: 'unbuilt' | 'built'; since: number };
 export function siteFor(store: Store, path: string, at: number): Site {
-  const key = `site:${path.slice(0, 80)}`;
+  const key = siteKey(path);
   const since = Number(store.flag(key, 0));
   if (since) return { phase: at - since >= BUILD_HOURS * HOUR ? 'built' : 'unbuilt', since };
   const count = Object.keys(store.get().flags).filter((k) => k.startsWith('site:')).length;

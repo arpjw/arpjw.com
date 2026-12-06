@@ -14,7 +14,7 @@ import './room.css';
 const SCREEN = { normal: [52.1, 39.4, 14.6, 15.2], moved: [25.5, 62, 13, 14] } as const;
 const TV = { normal: [50.5, 37, 20.5, 20], moved: [24, 60, 19.7, 18.5] } as const;
 const CHAIR = { normal: [50, 57, 22, 29], moved: [50, 30, 22, 56] } as const;
-const CUP = { full: [76, 74.5, 2.8, 4.2], half: [76, 75.5, 2.8, 3.5], ring: [76.2, 78.2, 2.4, 1.4] } as const;
+const CUP = { full: [45.2, 79, 2.8, 4.2], half: [45.2, 79.7, 2.8, 3.5], ring: [45.4, 82.3, 2.4, 1.4] } as const;
 const DOOR = [24, 9.5, 14.5, 63.5] as const;
 
 export function mount(ctx: SceneContext): void {
@@ -173,7 +173,10 @@ export function mount(ctx: SceneContext): void {
     lastImage = next;
     line.textContent = gone ? 'it is in the other room.' : sentence;
     sit.hidden = !seatable();
-    if (typeof door !== 'undefined' && !doorable()) door.hidden = true;
+    if (typeof door !== 'undefined') {
+      door.hidden = !(doorFound && doorable());
+      showCup();
+    }
   }
 
   // Another tab gives the television away when asked; a television switched
@@ -328,22 +331,23 @@ export function mount(ctx: SceneContext): void {
     h('p', { text: 'room 001, from behind the wallpaper.' }),
   );
   // A cup on the floor. Nobody here made it; it keeps time while you are away.
-  const phase = cupFor(store, now().getTime());
-  const cup = h(
-    'button',
-    {
-      type: 'button',
-      class: `cup ${phase}`,
-      'aria-label':
-        phase === 'full'
-          ? 'a cup of tea on the floor, full, still warm'
-          : phase === 'half'
-            ? 'a cup on the floor, half drunk, cold'
-            : 'a dry ring on the floorboards, where a cup stood',
-    },
-    phase === 'ring' ? null : h('img', { src: `/assets/scenes/cup_${phase}.webp`, alt: '', draggable: 'false' }),
-  );
-  place(cup, CUP[phase]);
+  let phase = cupFor(store, now().getTime());
+  const cup = h('button', { type: 'button', class: 'cup' });
+  const cupLabels = {
+    full: 'a cup of tea on the floor, full, still warm',
+    half: 'a cup on the floor, half drunk, cold',
+    ring: 'a dry ring on the floorboards, where a cup stood',
+  };
+  const showCup = () => {
+    phase = cupFor(store, now().getTime());
+    cup.className = `cup ${phase}`;
+    cup.setAttribute('aria-label', cupLabels[phase]);
+    cup.replaceChildren(
+      ...(phase === 'ring' ? [] : [h('img', { src: `/assets/scenes/cup_${phase}.webp`, alt: '', draggable: 'false' })]),
+    );
+    place(cup, CUP[phase]);
+  };
+  showCup();
   cup.addEventListener('click', () => {
     ctx.discover(`cup-${phase}`);
     ctx.whisper(
@@ -365,13 +369,14 @@ export function mount(ctx: SceneContext): void {
   );
   place(door, DOOR);
   st.layer.append(door);
+  let doorFound = false;
   const doorable = () => ['room', 'room_night'].includes(imageFor());
   const onResize = () => {
     const w = window.innerWidth;
     widest = Math.max(widest, w);
-    if (!door.hidden || !doorable() || !narrowed(widest, w, window.innerHeight)) return;
+    if (doorFound || !doorable() || !narrowed(widest, w, window.innerHeight)) return;
+    doorFound = true;
     door.hidden = false;
-    st.frame.classList.add('deeper');
     if (ctx.discover('second-door')) ctx.whisper('the room is deeper than it was.', 6000);
   };
   window.addEventListener('resize', onResize);

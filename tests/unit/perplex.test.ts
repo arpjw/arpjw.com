@@ -1,6 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Store } from '../../world/src/engine/state';
-import { BETWEEN, MAX_SITES, cupFor, cupPhase, narrowed, otherVisit, siteFor } from '../../world/src/world/perplex';
+import {
+  BETWEEN,
+  MAX_SITES,
+  cupFor,
+  cupPhase,
+  narrowed,
+  otherVisit,
+  signText,
+  siteFor,
+} from '../../world/src/world/perplex';
 import { papers } from '../../world/src/content/papers';
 
 const H = 3_600_000;
@@ -50,6 +59,14 @@ describe('six perplexities', () => {
     expect(siteFor(store, '/x', H + 1).phase).toBe('built');
     for (let i = 0; i < MAX_SITES + 5; i++) siteFor(store, `/p${i}`, 0);
     expect(Object.keys(store.get().flags).filter((k) => k.startsWith('site:')).length).toBe(MAX_SITES);
+  });
+
+  it('long paths are remembered across a reload and shortened on the sign', () => {
+    const long = '/' + 'a'.repeat(120);
+    siteFor(store, long, 1);
+    expect(siteFor(new Store(), long, H + 2).phase).toBe('built');
+    expect(signText(long).length).toBeLessThanOrEqual(43);
+    expect(signText('/short')).toBe('/short');
   });
 
   it('every between-line belongs to a paper with sections', () => {

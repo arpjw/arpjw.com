@@ -26,6 +26,9 @@ test.describe('six perplexities', () => {
     await expect(cup).toHaveClass(/ring/);
     await cup.click();
     await expect(page.locator('#whisper')).toContainText('only the ring');
+    page.once('dialog', (d) => d.accept());
+    await page.getByRole('button', { name: 'forget', exact: true }).click();
+    await expect(cup).toHaveClass(/full/);
   });
 
   test('someone else uses the save once, from the third visit', async ({ page }) => {
@@ -56,6 +59,11 @@ test.describe('six perplexities', () => {
     await expect(door).toBeHidden();
     await page.setViewportSize({ width: 600, height: 900 });
     await expect(door).toBeVisible();
+    await expect(page.locator('.cup')).toBeInViewport();
+    await page.locator('[data-spot="chair"]').click();
+    await expect(door).toBeHidden();
+    await page.locator('[data-spot="chair"]').click();
+    await expect(door).toBeVisible();
     await door.click();
     await expect(page).toHaveURL(/\/second-door$/);
     await expect(page.getByText('this place does not exist yet.')).toBeVisible();
@@ -67,12 +75,25 @@ test.describe('six perplexities', () => {
     expect(res?.status()).toBe(404);
     await expect(page.getByText('it is under construction. please come back later.')).toBeVisible();
     await expect(page.locator('.nowhere .sign')).toHaveText('/a/place/nobody/built');
-    await patch(page, "st.flags['site:/a/place/nobody/built'] = Date.now() - 2 * 3600000");
+    await patch(page, "for (const k in st.flags) if (k.startsWith('site:')) st.flags[k] = Date.now() - 2 * 3600000");
     await page.reload();
     await expect(page.getByText('this place exists now.')).toBeVisible();
     await expect(page.locator('.nowhere .plaque')).toHaveText('/a/place/nobody/built');
     await page.getByRole('link', { name: /door/ }).click();
     await expect(page).toHaveURL(/\/$/);
+  });
+
+  test('a long missing path fits the sign and is still finished later', async ({ page }) => {
+    const path = '/long-' + 'one-two-'.repeat(12) + 'first';
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(path);
+    const sign = page.locator('.nowhere .sign');
+    await expect(sign).toContainText('…');
+    const [s, img] = await Promise.all([sign.boundingBox(), page.locator('.nowhere .site img').boundingBox()]);
+    expect(s!.y + s!.height).toBeLessThanOrEqual(img!.y + img!.height);
+    await patch(page, "for (const k in st.flags) if (k.startsWith('site:')) st.flags[k] = Date.now() - 2 * 3600000");
+    await page.reload();
+    await expect(page.getByText('this place exists now.')).toBeVisible();
   });
 
   test('a line between the paragraphs shows only while selected', async ({ page }) => {

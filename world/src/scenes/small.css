@@ -124,6 +124,11 @@
   text-align: center;
   overflow-wrap: anywhere;
   line-height: 1.2;
+  max-height: 3.6em;
+  overflow: hidden;
+}
+.nowhere .sign.long {
+  font-size: clamp(0.45rem, 1.1vw, 0.6rem);
 }
 .nowhere .plaque {
   position: absolute;
